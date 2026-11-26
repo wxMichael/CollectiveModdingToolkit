@@ -22,6 +22,10 @@ Conventions:
 
 - Scanner: Material Issues option in scan settings.
 
+### Changed
+
+- Scanner: Material checks no longer repeat texture format problems the texture check already reports.
+
 ## [3.1] - 2026-11-23
 
 ### Added

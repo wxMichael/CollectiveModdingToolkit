@@ -234,8 +234,7 @@ public static partial class TextureChecker
 			    { Slot: not TextureSlotKind.Environment } role)
 			return;
 
-		var facts = new TextureFacts(dds.Format, dds.IsCubemap);
-		foreach (var problem in TextureSlotRules.Evaluate(role.Slot, relative, facts, false))
+		foreach (var problem in TextureSlotRules.EvaluateByName(relative, dds.Facts))
 		{
 			// WrongFormat breaks the texture; the others are suggestions (Best Practices).
 			var (summary, severity) = problem.Kind switch

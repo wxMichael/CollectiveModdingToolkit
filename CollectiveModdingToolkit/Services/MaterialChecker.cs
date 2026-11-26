@@ -27,6 +27,19 @@ using CollectiveModdingToolkit.Models;
 
 namespace CollectiveModdingToolkit.Services;
 
+/// <summary>Which of a texture's problems get reported on the texture itself, so materials needn't repeat them.</summary>
+[Flags]
+public enum TextureCoverage
+{
+	None = 0,
+
+	/// <summary>Format problems that break the texture (Texture Issues).</summary>
+	Errors = 1,
+
+	/// <summary>Format suggestions (Best Practices).</summary>
+	Suggestions = 2,
+}
+
 /// <summary>What the material checks need to know about the game's textures.</summary>
 public interface ITextureLookup
 {
@@ -35,6 +48,12 @@ public interface ITextureLookup
 
 	/// <summary>The texture's format. Null if it couldn't be read.</summary>
 	TextureFacts? GetFacts(string path);
+
+	/// <summary>
+	///     Which texture format problems the scan reports on the texture itself. Materials leave those out, since
+	///     they belong to the file however it's used, and only report what depends on the slot.
+	/// </summary>
+	TextureCoverage GetCoverage(string path);
 }
 
 /// <summary>One problem found with a material.</summary>
@@ -219,14 +238,30 @@ public static class MaterialChecker
 					false));
 
 			// Tested in-game; wrong formats, slots, and cubemaps look odd but never crash or go invisible.
-			foreach (var problem in TextureSlotRules.Evaluate(slot, path, exists ? textures.GetFacts(path) : null,
-				         material.UsesAlpha))
-				lines.Add((Warning, $"{label}: {Describe(problem, slot)}", false));
+			var facts = exists ? textures.GetFacts(path) : null;
+			var coverage = exists ? textures.GetCoverage(path) : TextureCoverage.None;
+			var byName = facts is { } known ? TextureSlotRules.EvaluateByName(path, known) : [];
+			foreach (var problem in TextureSlotRules.Evaluate(slot, path, facts, material.UsesAlpha))
+				if (!IsReportedOnTexture(problem, byName, coverage))
+					lines.Add((Warning, $"{label}: {Describe(problem, slot)}", false));
 		}
 
 		// Errors and warnings are separate results, so the ones that matter aren't buried among suggestions.
 		AddTextureIssue(issues, ProblemType.MaterialTextures, Error, lines);
 		AddTextureIssue(issues, ProblemType.MaterialTextureWarnings, Warning, lines);
+	}
+
+	/// <summary>
+	///     Whether the texture's check already reported this problem.
+	/// </summary>
+	private static bool IsReportedOnTexture(TextureProblem problem, List<TextureProblem> byName,
+		TextureCoverage coverage)
+	{
+		if (!TextureSlotRules.IsFormatProblem(problem.Kind) || !byName.Contains(problem)) return false;
+
+		return coverage.HasFlag(problem.Kind == TextureProblemKind.WrongFormat
+			? TextureCoverage.Errors
+			: TextureCoverage.Suggestions);
 	}
 
 	private static void AddTextureIssue(List<MaterialIssue> issues, ProblemType type, Severity severity,

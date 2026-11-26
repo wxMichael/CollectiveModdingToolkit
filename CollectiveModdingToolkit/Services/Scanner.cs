@@ -221,16 +221,17 @@ public static class Scanner
 		];
 
 		var context = new ScanContext(game, options, manager, problems, token) { Files = files };
-		if (options.MaterialIssues || options.BestPractices)
-			context.Textures = TextureLookup.Build(game, files, e => GetSourcePath(manager, e),
-				text => progress?.Report(new Progress(text, 1)), token);
-
-		var reportedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		var archivesEnabled = new HashSet<string>(game.ArchivesEnabled, StringComparer.OrdinalIgnoreCase);
 		var readArchives = options.ReadArchives &&
 		                   (options.WrongFormat || options.JunkFiles || options.ProblemOverrides ||
 		                    options.TextureIssues || options.EmptyFiles || options.MaterialIssues ||
 		                    options.BestPractices);
+		if (options.MaterialIssues || options.BestPractices)
+			context.Textures = TextureLookup.Build(game, files, e => GetSourcePath(manager, e),
+				TextureCoverageFor(options), name => ArchiveTextureCoverage(game, options, readArchives, name),
+				text => progress?.Report(new Progress(text, 1)), token);
+
+		var reportedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		var currentTop = string.Empty;
 
 		foreach (var entry in files.Values.OrderBy(e => e.Relative, StringComparer.OrdinalIgnoreCase))
@@ -270,6 +271,28 @@ public static class Scanner
 
 			if (!whitelisted && !archivesEnabled.Contains(fileName)) CheckArchiveName(context, entry, fileName);
 		}
+	}
+
+	/// <summary>Which of a texture's format problems the scan reports on the texture. See <see cref="TextureCoverage" />.</summary>
+	private static TextureCoverage TextureCoverageFor(ScanOptions options) =>
+		(options.TextureIssues ? TextureCoverage.Errors : TextureCoverage.None) |
+		(options.BestPractices ? TextureCoverage.Suggestions : TextureCoverage.None);
+
+	/// <summary>
+	///     Like <see cref="TextureCoverageFor" /> for a texture inside an archive, which is only checked if its archive is
+	///     read at all (e.g. not skipped as base game or DLC).
+	/// </summary>
+	private static TextureCoverage ArchiveTextureCoverage(Game game, ScanOptions options, bool readArchives,
+		string archiveName)
+	{
+		if (!readArchives) return TextureCoverage.None;
+
+		var origin = GetArchiveOrigin(game, archiveName, ArchiveNameWhitelist.Contains(archiveName));
+		return (origin == ArchiveOrigin.BaseGame && !options.BaseGame) ||
+		       (origin == ArchiveOrigin.DLC && !options.DLC) ||
+		       (origin == ArchiveOrigin.CC && !options.CC)
+			? TextureCoverage.None
+			: TextureCoverageFor(options);
 	}
 
 	/// <summary>

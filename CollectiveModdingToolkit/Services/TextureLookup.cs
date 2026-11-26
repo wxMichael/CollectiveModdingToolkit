@@ -35,20 +35,24 @@ namespace CollectiveModdingToolkit.Services;
 /// </summary>
 internal sealed class TextureLookup : ITextureLookup
 {
-	private readonly Dictionary<string, (string Archive, Ba2Entry Entry)> _archived =
+	private readonly Dictionary<string, (string Archive, Ba2Entry Entry, TextureCoverage Coverage)> _archived =
 		new(StringComparer.OrdinalIgnoreCase);
 
 	private readonly Dictionary<string, TextureFacts?> _facts = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<string, Scanner.Entry> _loose;
+	private readonly TextureCoverage _looseCoverage;
 	private readonly Func<Scanner.Entry, string> _sourcePath;
 	private readonly string _texturesPrefix = @"textures\";
 
 	/// <param name="loose">Every loose file the game would see, keyed by path relative to Data.</param>
 	/// <param name="sourcePath">Gets the real file for a loose file.</param>
-	private TextureLookup(Dictionary<string, Scanner.Entry> loose, Func<Scanner.Entry, string> sourcePath)
+	/// <param name="looseCoverage">What the scan reports on loose textures themselves.</param>
+	private TextureLookup(Dictionary<string, Scanner.Entry> loose, Func<Scanner.Entry, string> sourcePath,
+		TextureCoverage looseCoverage)
 	{
 		_loose = loose;
 		_sourcePath = sourcePath;
+		_looseCoverage = looseCoverage;
 	}
 
 	public bool Exists(string path) => _loose.ContainsKey(path) || _archived.ContainsKey(path);
@@ -62,11 +66,18 @@ internal sealed class TextureLookup : ITextureLookup
 		return facts;
 	}
 
+	public TextureCoverage GetCoverage(string path) =>
+		_loose.ContainsKey(path) ? _looseCoverage :
+		_archived.TryGetValue(path, out var archived) ? archived.Coverage : TextureCoverage.None;
+
 	/// <summary>Indexes the textures in every archive the game loads.</summary>
+	/// <param name="looseCoverage">What the scan reports on loose textures themselves.</param>
+	/// <param name="archiveCoverage">What the scan reports on the textures in an archive, by archive file name.</param>
 	public static TextureLookup Build(Game game, Dictionary<string, Scanner.Entry> loose,
-		Func<Scanner.Entry, string> sourcePath, Action<string>? progress, CancellationToken token)
+		Func<Scanner.Entry, string> sourcePath, TextureCoverage looseCoverage,
+		Func<string, TextureCoverage> archiveCoverage, Action<string>? progress, CancellationToken token)
 	{
-		TextureLookup lookup = new(loose, sourcePath);
+		TextureLookup lookup = new(loose, sourcePath, looseCoverage);
 		// The archive loaded last wins, so go through them from the end.
 		foreach (var name in Enumerable.Reverse(game.ArchivesLoadOrder))
 		{
@@ -74,13 +85,14 @@ internal sealed class TextureLookup : ITextureLookup
 			if (!game.ArchivesWinning.TryGetValue(Game.ArchiveKey(name), out var archive)) continue;
 
 			progress?.Invoke($"Indexing textures in {name}");
+			var coverage = archiveCoverage(name);
 			try
 			{
 				foreach (var entry in Ba2Reader.Read(archive.RealPath, token))
 				{
 					var path = entry.Path.Replace('/', '\\');
 					if (path.StartsWith(lookup._texturesPrefix, StringComparison.OrdinalIgnoreCase))
-						lookup._archived.TryAdd(path, (archive.RealPath, entry));
+						lookup._archived.TryAdd(path, (archive.RealPath, entry, coverage));
 				}
 			}
 			catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)

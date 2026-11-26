@@ -190,6 +190,25 @@ public static class TextureSlotRules
 		return problems;
 	}
 
+	/// <summary>
+	///     Finds the format problems a texture has based on its file name alone, i.e. as the slot its suffix implies.
+	///     These belong to the file, so they're reported once on the texture, not again for every material that uses it.
+	/// </summary>
+	/// <param name="path">The texture's path.</param>
+	/// <param name="facts">The texture's format.</param>
+	public static List<TextureProblem> EvaluateByName(string path, TextureFacts facts)
+	{
+		// Environment maps and cubemaps need to know how they're used.
+		if (facts.IsCubemap || RoleOfSuffix(SuffixOf(path)) is not { Slot: not TextureSlotKind.Environment } role)
+			return [];
+
+		return Evaluate(role.Slot, path, facts, false);
+	}
+
+	/// <summary>Whether a problem is about the texture's format, which is true of the file however it's used.</summary>
+	public static bool IsFormatProblem(TextureProblemKind kind) =>
+		kind is TextureProblemKind.WrongFormat or TextureProblemKind.NonStandardFormat or TextureProblemKind.UnneededAlpha;
+
 	/// <summary>Slots whose textures are expected to be named for their purpose.</summary>
 	private static bool IsStrictSlot(TextureSlotKind slot) =>
 		slot is TextureSlotKind.Diffuse or TextureSlotKind.Normal or TextureSlotKind.SmoothSpec
