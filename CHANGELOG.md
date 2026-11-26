@@ -18,6 +18,10 @@ Conventions:
 
 ## [Unreleased]
 
+### Added
+
+- Scanner: Material Issues option in scan settings.
+
 ## [3.1] - 2026-11-23
 
 ### Added

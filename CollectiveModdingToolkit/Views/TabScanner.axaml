@@ -144,6 +144,10 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 									                    IsChecked="{Binding Settings.ScanTextureIssues}"
 									                    Description="Check DDS textures for invalid headers and dimensions." />
 
+									<ctrl:SettingOption Header="Material Issues"
+									                    IsChecked="{Binding Settings.ScanMaterialIssues}"
+									                    Description="Check BGSM/BGEM materials for invalid files and for missing or unsuitable textures in their slots." />
+
 									<ctrl:SettingOption Header="Problem Overrides"
 									                    IsChecked="{Binding Settings.ScanProblemOverrides}"
 									                    Description="Check for overrides that typically cause issues, such as outdated F4SE script files or loose AnimTextData folders." />
