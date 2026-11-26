@@ -77,7 +77,12 @@ public static partial class TextureChecker
 	/// <param name="dds">The texture, with its header read.</param>
 	/// <param name="relative">Path relative to Data (or the mod folder).</param>
 	/// <param name="fileLength">Size of the file in bytes.</param>
-	public static List<TextureIssue> Check(DDS dds, string relative, long fileLength)
+	/// <param name="readData">
+	///     Reads bytes of the pixel data, given an offset from its start and a length. Null if the data can't be read.
+	///     Without it, checks that need the pixels are skipped.
+	/// </param>
+	public static List<TextureIssue> Check(DDS dds, string relative, long fileLength,
+		Func<long, int, byte[]?>? readData = null)
 	{
 		List<TextureIssue> issues = [];
 
@@ -103,6 +108,7 @@ public static partial class TextureChecker
 		CheckMips(issues, dds);
 		CheckFormat(issues, dds, relative, suffix);
 		CheckSize(issues, dds, fileLength);
+		CheckNormalOrientation(issues, dds, suffix, readData);
 		CheckName(issues, relative, stem);
 		return issues;
 	}
@@ -255,6 +261,47 @@ public static partial class TextureChecker
 				issues.Add(new TextureIssue(ProblemType.InvalidTexture, severity, summary,
 					ReportSolution + " It works in-game, but may not look as intended."));
 		}
+	}
+
+	/// <summary>
+	///     Warns when a tangent-space normal map's red and green channels look swapped, which some editors bake in when
+	///     resaving the legacy ATI2 format. Judged from the pixels, so it's a likelihood, not a certainty.
+	/// </summary>
+	private static void CheckNormalOrientation(List<TextureIssue> issues, DDS dds, string suffix,
+		Func<long, int, byte[]?>? readData)
+	{
+		if (readData == null || suffix != "n" || dds.Format != TextureFormatClass.Bc5 || dds.IsCubemap ||
+		    dds.IsVolume || dds.ArraySize != 1 || dds.Width > MaxEdge || dds.Height > MaxEdge)
+			return;
+
+		if (NormalMapAnalyzer.PickMip((int)dds.Width, (int)dds.Height, (int)dds.MipMapCount) is not { } pick) return;
+
+		var (mip, w, h) = pick;
+
+		// Skip past the larger mips before the one analyzed.
+		long offset = 0;
+		int mw = (int)dds.Width, mh = (int)dds.Height;
+		for (var i = 0; i < mip; i++)
+		{
+			offset += NormalMapAnalyzer.Bc5Size(mw, mh);
+			mw = Math.Max(1, mw / 2);
+			mh = Math.Max(1, mh / 2);
+		}
+
+		var size = (int)NormalMapAnalyzer.Bc5Size(w, h);
+		if (readData(offset, size) is not { } blocks) return;
+
+		var orientation = NormalMapAnalyzer.Analyze(blocks, w, h);
+		if (orientation is not (NormalOrientation.Swapped or NormalOrientation.SwappedMaybeInverted)) return;
+
+		var inverted = orientation == NormalOrientation.SwappedMaybeInverted
+			? " The [accent]green channel[/accent] may also be [warning]inverted[/warning] (an OpenGL-style normal map), but that is a much weaker guess."
+			: "";
+		issues.Add(new TextureIssue(ProblemType.InvalidTexture, Warning,
+			"The [accent]red and green channels[/accent] of this normal map [warning]may be swapped[/warning]. If so, folds and wrinkles will be lit from the wrong angle." +
+			inverted,
+			"This is a guess from the pixels, so it [i]may be wrong[/i] for unusual maps. It usually happens when a legacy [b]ATI2[/b] texture is opened in an editor that swaps the channels and saved as [b]BC5U[/b]. " +
+			"If the texture looks wrong in-game, [accent]report it[/accent] to the mod author. Re-exporting from the original source, or changing the header from ATI2 to BC5U [i]before[/i] editing, avoids it."));
 	}
 
 	private static void CheckSize(List<TextureIssue> issues, DDS dds, long fileLength)

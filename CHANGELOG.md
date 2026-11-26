@@ -21,6 +21,7 @@ Conventions:
 ### Added
 
 - Scanner: Material Issues option in scan settings.
+- Scanner: Modding Best Practices: Report when a normal map's red and green channels look swapped. This can happen when editing a legacy ATI2 texture.
 
 ### Changed
 

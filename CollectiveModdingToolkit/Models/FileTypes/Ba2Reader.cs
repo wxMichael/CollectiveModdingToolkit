@@ -212,6 +212,73 @@ internal static class Ba2Reader
 	}
 
 	/// <summary>
+	///     Reads a run of an entry's unpacked data, which may span chunks. Only the chunks it touches are read, so a
+	///     texture's small mips at the end don't need the large ones before them to be decompressed.
+	/// </summary>
+	/// <param name="path">The archive.</param>
+	/// <param name="entry">The entry.</param>
+	/// <param name="offset">Where to start, in the entry's unpacked data.</param>
+	/// <param name="count">How many bytes to read.</param>
+	/// <returns>The bytes, or null if the entry has fewer than that.</returns>
+	public static byte[]? ReadRange(string path, Ba2Entry entry, long offset, int count)
+	{
+		if (offset < 0 || count < 0 || offset + count > entry.UnpackedSize) return null;
+
+		var result = new byte[count];
+		var filled = 0;
+		long chunkStart = 0;
+		Span<byte> discard = stackalloc byte[4096];
+		using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
+			4096);
+		foreach (var chunk in entry.Chunks)
+		{
+			var chunkEnd = chunkStart + chunk.UnpackedSize;
+			if (filled < count && offset + filled < chunkEnd)
+			{
+				// Where in this chunk to start, and how much of the request it holds.
+				var skip = offset + filled - chunkStart;
+				var take = (int)Math.Min(count - filled, chunk.UnpackedSize - skip);
+				if (chunk.Offset >= (ulong)stream.Length)
+					throw new InvalidDataException("Entry offset is past the end of the archive.");
+
+				try
+				{
+					if (chunk.PackedSize == 0)
+					{
+						stream.Seek((long)chunk.Offset + skip, SeekOrigin.Begin);
+						stream.ReadExactly(result, filled, take);
+					}
+					else
+					{
+						// Compressed data can't be seeked, so skip over it while decompressing.
+						stream.Seek((long)chunk.Offset, SeekOrigin.Begin);
+						using ZLibStream zlib = new(stream, CompressionMode.Decompress, true);
+						for (var left = skip; left > 0;)
+						{
+							var read = zlib.Read(discard[..(int)Math.Min(left, discard.Length)]);
+							if (read == 0) return null;
+
+							left -= read;
+						}
+
+						zlib.ReadExactly(result, filled, take);
+					}
+				}
+				catch (Exception e) when (e is InvalidDataException or EndOfStreamException)
+				{
+					return null;
+				}
+
+				filled += take;
+			}
+
+			chunkStart = chunkEnd;
+		}
+
+		return filled == count ? result : null;
+	}
+
+	/// <summary>
 	///     Builds the 148-byte DDS header for a texture stored in a DX10 archive.
 	/// </summary>
 	public static byte[] BuildDdsHeader(Ba2Entry entry)

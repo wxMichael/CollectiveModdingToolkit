@@ -662,7 +662,11 @@ public static class Scanner
 		}
 
 		// Suggestions (Low) belong to Best Practices; everything else to Texture Issues.
-		foreach (var issue in TextureChecker.Check(dds, relative, length))
+		// Pixels are only read for findings that are enabled, i.e. suggestions when Best Practices is on.
+		var readData = c.Options.BestPractices
+			? ReadArchivedData(path, file, file.IsTexture ? 0 : dds.DataOffset)
+			: null;
+		foreach (var issue in TextureChecker.Check(dds, relative, length, readData))
 			if (IsTextureIssueEnabled(c.Options, issue))
 				AddFileProblem(c.Problems, c.Game, c.Manager, entry, issue.Type, issue.Severity,
 					issue.Summary, null, issue.Solution, file);
@@ -700,13 +704,47 @@ public static class Scanner
 			return;
 		}
 
-		// TODO: Check for use in Materials
 		// TODO: Check for use in Meshes
-		foreach (var issue in TextureChecker.Check(dds, entry.Relative, length))
+		var readData = options.BestPractices ? ReadLooseData(path, dds.DataOffset) : null;
+		foreach (var issue in TextureChecker.Check(dds, entry.Relative, length, readData))
 			if (IsTextureIssueEnabled(options, issue))
 				AddFileProblem(problems, game, manager, entry, issue.Type, issue.Severity, issue.Summary,
 					null, issue.Solution);
 	}
+
+	/// <summary>Reads pixel data from a loose texture, given an offset from the end of its header(s).</summary>
+	private static Func<long, int, byte[]?> ReadLooseData(string path, int dataOffset) => (offset, count) =>
+	{
+		try
+		{
+			using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
+				4096);
+			stream.Seek(dataOffset + offset, SeekOrigin.Begin);
+			var buffer = new byte[count];
+			return stream.ReadAtLeast(buffer, count, false) == count ? buffer : null;
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			return null;
+		}
+	};
+
+	/// <summary>
+	///     Reads pixel data from a texture inside a BA2, given an offset from the end of its header(s).
+	///     A DX10 archive's textures are stored without a header, but a general archive's are whole DDS files.
+	/// </summary>
+	private static Func<long, int, byte[]?> ReadArchivedData(string path, Ba2Entry file, int dataOffset) =>
+		(offset, count) =>
+		{
+			try
+			{
+				return Ba2Reader.ReadRange(path, file, dataOffset + offset, count);
+			}
+			catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+			{
+				return null;
+			}
+		};
 
 	/// <summary>Suggestions (Low) belong to Best Practices; everything else to Texture Issues.</summary>
 	private static bool IsTextureIssueEnabled(ScanOptions options, TextureIssue issue) =>
