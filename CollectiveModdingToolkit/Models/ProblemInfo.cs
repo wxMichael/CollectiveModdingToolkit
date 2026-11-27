@@ -21,6 +21,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.IO;
+using CollectiveModdingToolkit.Models.FileTypes;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CollectiveModdingToolkit.Models;
@@ -148,7 +149,7 @@ public class ProblemInfo : ObservableObject
 		FileList = fileList;
 	}
 
-	public ProblemType Type { get; private set; }
+	public ProblemType Type { get; }
 
 	/// <summary>Short name of the kind of problem, e.g. "File Not Found".</summary>
 	public string Problem { get; }
@@ -208,6 +209,21 @@ public class ProblemInfo : ObservableObject
 	/// <summary>What the Materials tab opens this by: the file's path, or for an archived material the archive and name.</summary>
 	public string MaterialKey => IsArchivedMaterial ? $"{FullPath}::{Title!.Replace('/', '\\')}" : FullPath;
 
+	/// <summary>True if this is about a DDS texture, loose or inside a BA2, that can be shown in the texture viewer.</summary>
+	public bool IsTextureFile =>
+		PathType == PathType.File && HasPath && Type != ProblemType.FileNotFound &&
+		(IsDdsName(FullPath) || IsArchivedTexture);
+
+	/// <summary>True if this is about a texture inside a BA2, which <see cref="Title" /> names.</summary>
+	private bool IsArchivedTexture =>
+		Title != null && Path.GetExtension(FullPath).Equals(".ba2", StringComparison.OrdinalIgnoreCase) &&
+		IsDdsName(Title);
+
+	/// <summary>Where the texture viewer can read this problem's texture from, or null if it isn't about one.</summary>
+	public TextureSource? TextureSource => !IsTextureFile ? null
+		: IsArchivedTexture ? TextureSource.FromArchive(FullPath, Title!)
+		: TextureSource.FromFile(FullPath);
+
 	public bool IsCritical => Severity == Severity.Critical;
 	public bool IsWarning => Severity is Severity.Medium or Severity.Low;
 	public bool IsInfo => Severity is Severity.NoImpact or Severity.Unknown;
@@ -222,6 +238,9 @@ public class ProblemInfo : ObservableObject
 		Severity.Medium or Severity.Low => "⚠️",
 		_ => "ℹ️",
 	};
+
+	private static bool IsDdsName(string path) =>
+		Path.GetExtension(path).Equals(".dds", StringComparison.OrdinalIgnoreCase);
 
 	private static bool IsMaterialName(string path) =>
 		Path.GetExtension(path) is { } ext &&

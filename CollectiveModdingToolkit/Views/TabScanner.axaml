@@ -394,6 +394,12 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 						        IsVisible="{Binding CanEditCurrent}"
 						        Command="{Binding EditMaterialCommand}" />
 
+						<Button Content="View Texture"
+						        Classes="Small"
+						        HorizontalAlignment="Stretch"
+						        IsVisible="{Binding CanViewTexture}"
+						        Command="{Binding ViewTextureCommand}" />
+
 						<Button Content="File List"
 						        Classes="Small"
 						        HorizontalAlignment="Stretch"

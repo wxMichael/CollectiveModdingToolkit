@@ -97,7 +97,7 @@ public partial class TabScannerViewModel : ViewModelBase
 	[ObservableProperty] public partial ScanGroup? SelectedGroup { get; set; }
 
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(CurrentIssue), nameof(CanEditCurrent))]
+	[NotifyPropertyChangedFor(nameof(CurrentIssue), nameof(CanEditCurrent), nameof(CanViewTexture))]
 	[NotifyCanExecuteChangedFor(nameof(EditMaterialCommand))]
 	public partial ScanRow? SelectedRow { get; set; }
 
@@ -127,6 +127,9 @@ public partial class TabScannerViewModel : ViewModelBase
 		get => !GroupByMod;
 		set => GroupByMod = !value;
 	}
+
+	/// <summary>Whether the selected issue is a DDS texture the viewer can open.</summary>
+	public bool CanViewTexture => CurrentIssue is { IsTextureFile: true };
 
 	private bool CanStartScan() =>
 		IsNotProcessing && ScanOptions.FromSettings(Settings).Any &&
@@ -215,6 +218,12 @@ public partial class TabScannerViewModel : ViewModelBase
 		var raceSubgraphs = issue.Type == ProblemType.RaceSubgraphs;
 		_dialogs.ShowFileList(raceSubgraphs ? "Race Animation Subgraph Records" : "Files",
 			raceSubgraphs ? Scanner.InfoRaceSubgraphs : string.Empty, files.ToList());
+	}
+
+	[RelayCommand]
+	private void ViewTexture()
+	{
+		if (CurrentIssue?.TextureSource is { } texture) _dialogs.ShowTexture(texture);
 	}
 
 	[RelayCommand]
