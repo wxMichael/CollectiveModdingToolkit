@@ -127,12 +127,12 @@ public static partial class TextureChecker
 		{
 			// DX10 cubemaps carry no per-face bits.
 			if (!dds.HasExtendedHeader && (dds.Caps2 & CubeFaceMask) != CubeFaceMask)
-				issues.Add(new TextureIssue(ProblemType.InvalidTexture, Error,
+				issues.Add(new TextureIssue(ProblemType.TextureCubemap, Error,
 					"This [accent]cubemap[/accent] [bad]doesn't contain all 6 faces[/bad].",
 					ReportSolution));
 
 			if (RegularSuffixes.Contains(suffix))
-				issues.Add(new TextureIssue(ProblemType.InvalidTexture, Warning,
+				issues.Add(new TextureIssue(ProblemType.TextureCubemap, Warning,
 					$"This is a [accent]cubemap[/accent] but is [warning]named like a regular texture ([b]'_{suffix}'[/b])[/warning].",
 					"Cubemaps are expected in [accent]environment map[/accent] slots. Check how this texture is used or [accent]report it[/accent] to the mod author."));
 
@@ -145,12 +145,12 @@ public static partial class TextureChecker
 
 		// Color grading LUTs are named '_e' but are plain textures.
 		if (suffix == "e" && !relative.Contains(@"\LUTs\", StringComparison.OrdinalIgnoreCase))
-			issues.Add(new TextureIssue(ProblemType.InvalidTexture, Error,
+			issues.Add(new TextureIssue(ProblemType.TextureCubemap, Error,
 				"This texture is named like a [accent]cubemap[/accent] ([b]'_e'[/b]), but [warning]isn't saved as a cubemap[/warning].",
 				solution));
 
 		if (relative.Contains("Cubemap", StringComparison.OrdinalIgnoreCase))
-			issues.Add(new TextureIssue(ProblemType.InvalidTexture, Error,
+			issues.Add(new TextureIssue(ProblemType.TextureCubemap, Error,
 				"This texture is in a [accent]cubemap folder[/accent], but [warning]isn't saved as a cubemap[/warning].",
 				solution));
 	}
@@ -164,7 +164,7 @@ public static partial class TextureChecker
 
 		if (dds.Width > MaxEdge || dds.Height > MaxEdge)
 		{
-			issues.Add(new TextureIssue(ProblemType.InvalidTexture, Error,
+			issues.Add(new TextureIssue(ProblemType.TextureDimensions, Error,
 				$"This texture is [bad]{size}[/bad]. The largest size the game can load is [accent]{MaxEdge}[/accent].",
 				solution));
 			return;
@@ -173,7 +173,7 @@ public static partial class TextureChecker
 		if ((compressed || dds.IsCubemap) &&
 		    ((dds.Width >= 4 && dds.Width % 4 != 0) || (dds.Height >= 4 && dds.Height % 4 != 0)))
 			// TODO: Test <4 is valid for cubemaps
-			issues.Add(new TextureIssue(ProblemType.InvalidTexture, Error,
+			issues.Add(new TextureIssue(ProblemType.TextureDimensions, Error,
 				$"This texture is [bad]{size}[/bad]. Dimensions must be a [accent]multiple of 4[/accent] for a [accent]{(dds.IsCubemap ? "cubemap" : "block-compressed texture")}[/accent].",
 				solution));
 	}
@@ -187,7 +187,7 @@ public static partial class TextureChecker
 		var full = FullMipCount(dds);
 
 		if (dds.MipMapCount > full)
-			issues.Add(new TextureIssue(ProblemType.InvalidTexture, Error,
+			issues.Add(new TextureIssue(ProblemType.TextureMipmaps, Error,
 				$"This texture claims [bad]{dds.MipMapCount}[/bad] mipmaps, but at most [accent]{full}[/accent] are possible for its size.",
 				ResaveSolution));
 	}
@@ -231,7 +231,7 @@ public static partial class TextureChecker
 	{
 		// TODO: Verify these work in-game
 		if (dds.IsVolume || (dds.ArraySize > 1 && !dds.IsCubemap))
-			issues.Add(new TextureIssue(ProblemType.InvalidTexture, Warning,
+			issues.Add(new TextureIssue(ProblemType.TextureNonStandardFormat, Warning,
 				"This is a [warning]volume or array[/warning] texture, which Fallout 4 doesn't normally use.",
 				"These work in-game, but [accent]tell the mod author[/accent] they might have saved the file in the wrong format."));
 
@@ -243,22 +243,28 @@ public static partial class TextureChecker
 		foreach (var problem in TextureSlotRules.EvaluateByName(relative, dds.Facts))
 		{
 			// WrongFormat breaks the texture; the others are suggestions (Best Practices).
-			var (summary, severity) = problem.Kind switch
+			var (summary, severity, type) = problem.Kind switch
 			{
 				TextureProblemKind.WrongFormat when suffix == "msn" =>
 					($"This [accent]model-space normal map[/accent] is saved as [bad]{problem.Detail}[/bad], which can't hold the [accent]blue channel[/accent] it needs. Model-space normals use all three channels.",
-						Error),
+						Error, ProblemType.TextureMissingChannel),
 				TextureProblemKind.WrongFormat =>
 					($"This [accent]{role.Role}[/accent] is saved as [bad]{problem.Detail}[/bad], which {WrongFormatReason(problem.Detail)}.",
-						Error),
+						Error,
+						problem.Detail is "BC4" or "BC5" or "single-channel"
+							? ProblemType.TextureMissingChannel
+							: ProblemType.TextureWrongFormat),
 				TextureProblemKind.NonStandardFormat or TextureProblemKind.UnneededAlpha =>
 					($"This [accent]{role.Role}[/accent] is saved as [warning]{problem.Detail}[/warning], which {FormatDrawback(problem.Detail)}. Vanilla files use [accent]BC5[/accent].{AlphaCaveat(problem.Kind, role.Slot)}",
-						Warning),
-				_ => (null, Warning),
+						Warning,
+						problem.Kind == TextureProblemKind.UnneededAlpha
+							? ProblemType.TextureUnneededAlpha
+							: ProblemType.TextureNonStandardFormat),
+				_ => (null, Warning, ProblemType.TextureNonStandardFormat),
 			};
 
 			if (summary != null)
-				issues.Add(new TextureIssue(ProblemType.InvalidTexture, severity, summary,
+				issues.Add(new TextureIssue(type, severity, summary,
 					ReportSolution + " It works in-game, but may not look as intended."));
 		}
 	}
@@ -297,7 +303,7 @@ public static partial class TextureChecker
 		var inverted = orientation == NormalOrientation.SwappedMaybeInverted
 			? " The [accent]green channel[/accent] may also be [warning]inverted[/warning] (an OpenGL-style normal map), but that is a much weaker guess."
 			: "";
-		issues.Add(new TextureIssue(ProblemType.InvalidTexture, Warning,
+		issues.Add(new TextureIssue(ProblemType.TextureSwappedChannels, Warning,
 			"The [accent]red and green channels[/accent] of this normal map [warning]may be swapped[/warning]. If so, folds and wrinkles will be lit from the wrong angle." +
 			inverted,
 			"This is a guess from the pixels, so it [i]may be wrong[/i] for unusual maps. It usually happens when a legacy [b]ATI2[/b] texture is opened in an editor that swaps the channels and saved as [b]BC5U[/b]. " +
@@ -311,7 +317,7 @@ public static partial class TextureChecker
 		var actual = fileLength - dds.DataOffset;
 		if (actual < expected)
 		{
-			issues.Add(new TextureIssue(ProblemType.InvalidTexture, Error,
+			issues.Add(new TextureIssue(ProblemType.TextureIncompleteData, Error,
 				$"This texture's pixel data is incomplete ([bad]{Math.Max(0, actual):N0} of {expected:N0} bytes[/bad]). The file may be truncated or its header wrong.",
 				ResaveSolution));
 		}
@@ -324,13 +330,13 @@ public static partial class TextureChecker
 			// Six faces of data but no cubemap flag: the other five faces are ignored.
 			if (!dds.IsCubemap && !dds.IsVolume && dds.ArraySize == 1 && actual == expected * 6)
 			{
-				issues.Add(new TextureIssue(ProblemType.InvalidTexture, Error,
+				issues.Add(new TextureIssue(ProblemType.TextureCubemap, Error,
 					"This texture contains [accent]six faces[/accent] of pixel data, but its header is [bad]not flagged as a cubemap[/bad]. Only the first face will be used.",
 					ResaveSolution));
 				return;
 			}
 
-			issues.Add(new TextureIssue(ProblemType.InvalidTexture, Warning,
+			issues.Add(new TextureIssue(ProblemType.TextureExtraData, Warning,
 				$"This texture has [warning]{actual - expected:N0} unexpected bytes[/warning] after its pixel data.",
 				ResaveSolution));
 		}
@@ -340,23 +346,23 @@ public static partial class TextureChecker
 	{
 		var name = relative[(relative.LastIndexOfAny(['\\', '/']) + 1)..];
 		if (name.EndsWith(".dds.dds", StringComparison.OrdinalIgnoreCase))
-			issues.Add(new TextureIssue(ProblemType.InvalidTexture, Warning,
+			issues.Add(new TextureIssue(ProblemType.TextureName, Warning,
 				"This file has a double extension ([warning].dds.dds[/warning]).",
 				ReportSolution + " If the mod doesn't reference it using the same typo, it will not work in-game."));
 
 		if (stem.EndsWith(' '))
-			issues.Add(new TextureIssue(ProblemType.InvalidTexture, Warning,
+			issues.Add(new TextureIssue(ProblemType.TextureName, Warning,
 				"This file name has [warning]a space before its extension[/warning].",
 				ReportSolution + " If the mod doesn't reference it using the same typo, it will not work in-game."));
 
 		if (CopyNameRegex().IsMatch(stem))
-			issues.Add(new TextureIssue(ProblemType.InvalidTexture, Warning,
+			issues.Add(new TextureIssue(ProblemType.TextureCopy, Warning,
 				"This looks like [warning]an accidental copy[/warning] of another file.",
 				ReportSolution + " It might be a junk file or mistake."));
 
 		if (stem.Length > 1 && stem[0] == '_' && (RegularSuffixes.Contains(stem[1..].ToLowerInvariant()) ||
 		                                          stem[1..].Equals("e", StringComparison.OrdinalIgnoreCase)))
-			issues.Add(new TextureIssue(ProblemType.InvalidTexture, Warning,
+			issues.Add(new TextureIssue(ProblemType.TextureName, Warning,
 				"This file has [warning]no name besides its suffix[/warning].",
 				ReportSolution + " If the mod doesn't reference it using the same name, it will not work in-game."));
 	}
