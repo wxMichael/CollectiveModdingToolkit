@@ -144,6 +144,7 @@ public sealed partial class MaterialDocument : ObservableObject
 	}
 
 	/// <summary>Reads a material that was extracted from an archive. It can only be saved elsewhere.</summary>
+	/// <param name="data">The material file's bytes.</param>
 	/// <param name="key">Identifies the material in the list. Stands in for a path until the material is saved.</param>
 	/// <param name="archivePath">The archive it came from.</param>
 	/// <param name="relative">Its path below Data.</param>

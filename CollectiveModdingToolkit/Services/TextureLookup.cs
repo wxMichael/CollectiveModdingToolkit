@@ -71,8 +71,13 @@ internal sealed class TextureLookup : ITextureLookup
 		_archived.TryGetValue(path, out var archived) ? archived.Coverage : TextureCoverage.None;
 
 	/// <summary>Indexes the textures in every archive the game loads.</summary>
+	/// <param name="game">The game whose archives are indexed.</param>
+	/// <param name="loose">The loose files found by the scan, by path.</param>
+	/// <param name="sourcePath">Gives the path on disk of a loose file.</param>
 	/// <param name="looseCoverage">What the scan reports on loose textures themselves.</param>
 	/// <param name="archiveCoverage">What the scan reports on the textures in an archive, by archive file name.</param>
+	/// <param name="progress">Receives a status message as archives are indexed. May be null.</param>
+	/// <param name="token">Cancels the indexing.</param>
 	public static TextureLookup Build(Game game, Dictionary<string, Scanner.Entry> loose,
 		Func<Scanner.Entry, string> sourcePath, TextureCoverage looseCoverage,
 		Func<string, TextureCoverage> archiveCoverage, Action<string>? progress, CancellationToken token)

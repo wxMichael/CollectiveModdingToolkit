@@ -66,6 +66,10 @@ public partial class TabScannerViewModel : ViewModelBase
 	{
 	}
 
+	/// <param name="session">The game being scanned.</param>
+	/// <param name="shell">Opens files and folders in the system shell.</param>
+	/// <param name="clipboard">Copies results to the clipboard.</param>
+	/// <param name="dialogs">Shows dialogs.</param>
 	/// <param name="editMaterial">Opens a material file in the editor. Null hides the Edit button's effect.</param>
 	public TabScannerViewModel(GameSession session, IShellService shell, IClipboardService clipboard,
 		IDialogService dialogs, Action<string>? editMaterial = null)
