@@ -25,6 +25,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
+using CollectiveModdingToolkit.Models.FileTypes;
 using CollectiveModdingToolkit.Views;
 
 namespace CollectiveModdingToolkit.Services;
@@ -39,16 +40,19 @@ public interface IDialogService
 	void ShowAbout(string title, string text);
 	void ShowFileList(string title, string info, IReadOnlyList<string> lines);
 
-	/// <summary>Asks for a material file to open. Null if cancelled.</summary>
+	/// <summary>Opens a window showing a texture. It doesn't block the app, and any number can be open.</summary>
+	void ShowTexture(TextureSource source);
+
+	/// <summary>Asks for a material file to open. Null if canceled.</summary>
 	Task<string?> PickMaterialToOpenAsync(string? folder);
 
-	/// <summary>Asks for a texture file. Null if cancelled.</summary>
+	/// <summary>Asks for a texture file. Null if canceled.</summary>
 	Task<string?> PickTextureAsync(string? folder);
 
-	/// <summary>Asks for a material file to point at. Null if cancelled.</summary>
+	/// <summary>Asks for a material file to point at. Null if canceled.</summary>
 	Task<string?> PickMaterialAsync(string? folder);
 
-	/// <summary>Asks where to save a material. Null if cancelled.</summary>
+	/// <summary>Asks where to save a material. Null if canceled.</summary>
 	Task<string?> PickMaterialToSaveAsync(string suggestedName, string? folder);
 }
 
@@ -74,15 +78,12 @@ public sealed class DialogService : IDialogService
 		Patterns = ["*.bgsm", "*.bgem", "*.json"],
 	};
 
-	public void ShowAbout(string title, string text)
-	{
-		AboutWindow.Open(AppWindow.Main, title, text);
-	}
+	public void ShowAbout(string title, string text) => AboutWindow.Open(AppWindow.Main, title, text);
 
-	public void ShowFileList(string title, string info, IReadOnlyList<string> lines)
-	{
+	public void ShowFileList(string title, string info, IReadOnlyList<string> lines) =>
 		FileListWindow.Open(AppWindow.Main, title, info, lines);
-	}
+
+	public void ShowTexture(TextureSource source) => TextureViewerWindow.Open(AppWindow.Main, source);
 
 	public async Task<string?> PickMaterialToOpenAsync(string? folder)
 	{

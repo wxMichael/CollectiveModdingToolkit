@@ -1,0 +1,149 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CollectiveModdingToolkit.ViewModels"
+        xmlns:img="using:CollectiveModdingToolkit.Imaging"
+        xmlns:ctrl="using:CollectiveModdingToolkit.Controls"
+        x:Class="CollectiveModdingToolkit.Views.TextureViewerWindow"
+        x:DataType="vm:TextureViewerViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/Images/icon-cm-64.png"
+        Width="900"
+        Height="650"
+        MinWidth="520"
+        MinHeight="360"
+        WindowStartupLocation="CenterOwner">
+
+	<Window.Resources>
+		<!-- Semi's Primary is remapped to the game's accent color, but blue here means the blue channel. -->
+		<SolidColorBrush x:Key="BlueChannelBrush" Color="#3B82F6" />
+		<StaticResource x:Key="ButtonDefaultPrimaryForeground" ResourceKey="BlueChannelBrush" />
+	</Window.Resources>
+
+	<Window.Styles>
+		<Style Selector="Button.Channel">
+			<Setter Property="Theme" Value="{DynamicResource OutlineButton}" />
+			<Setter Property="MinWidth" Value="44" />
+			<Setter Property="FontWeight" Value="Bold" />
+		</Style>
+		<Style Selector="Button.Channel.Primary /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="BorderBrush" Value="{StaticResource BlueChannelBrush}" />
+		</Style>
+		<Style Selector="Button.Channel.Secondary /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="BorderBrush" Value="{DynamicResource ButtonDefaultSecondaryForeground}" />
+		</Style>
+		<!-- The channel being shown. -->
+		<Style Selector="Button.Channel.Active /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="{DynamicResource ButtonOutlinePressedBackground}" />
+		</Style>
+		<Style Selector="TextBlock.DetailLabel">
+			<Setter Property="Foreground" Value="{StaticResource Neutral2Brush}" />
+			<Setter Property="Margin" Value="0,6,0,0" />
+		</Style>
+	</Window.Styles>
+
+	<DockPanel>
+		<Border DockPanel.Dock="Top"
+		        Padding="10,8"
+		        BorderBrush="{DynamicResource StrokeMidBrush}"
+		        BorderThickness="0,0,0,1">
+			<DockPanel LastChildFill="False">
+				<StackPanel DockPanel.Dock="Left"
+				            Orientation="Horizontal"
+				            Spacing="6">
+					<Button Content="RGB"
+					        Classes="Channel"
+					        Classes.Active="{Binding IsColorSelected}"
+					        ToolTip.Tip="Red, green and blue together"
+					        Command="{Binding SelectChannelCommand}"
+					        CommandParameter="{x:Static img:ViewChannel.Color}" />
+					<Button Content="R"
+					        Classes="Channel"
+					        Classes.Danger="{Binding HasRed}"
+					        Classes.Tertiary="{Binding !HasRed}"
+					        Classes.Active="{Binding IsRedSelected}"
+					        IsEnabled="{Binding HasRed}"
+					        ToolTip.Tip="Red channel"
+					        Command="{Binding SelectChannelCommand}"
+					        CommandParameter="{x:Static img:ViewChannel.Red}" />
+					<Button Content="G"
+					        Classes="Channel"
+					        Classes.Success="{Binding HasGreen}"
+					        Classes.Tertiary="{Binding !HasGreen}"
+					        Classes.Active="{Binding IsGreenSelected}"
+					        IsEnabled="{Binding HasGreen}"
+					        ToolTip.Tip="Green channel"
+					        Command="{Binding SelectChannelCommand}"
+					        CommandParameter="{x:Static img:ViewChannel.Green}" />
+					<Button Content="B"
+					        Classes="Channel"
+					        Classes.Primary="{Binding HasBlue}"
+					        Classes.Tertiary="{Binding !HasBlue}"
+					        Classes.Active="{Binding IsBlueSelected}"
+					        IsEnabled="{Binding HasBlue}"
+					        ToolTip.Tip="Blue channel"
+					        Command="{Binding SelectChannelCommand}"
+					        CommandParameter="{x:Static img:ViewChannel.Blue}" />
+					<Button Content="A"
+					        Classes="Channel"
+					        Classes.Secondary="{Binding HasAlpha}"
+					        Classes.Tertiary="{Binding !HasAlpha}"
+					        Classes.Active="{Binding IsAlphaSelected}"
+					        IsEnabled="{Binding HasAlpha}"
+					        ToolTip.Tip="Alpha channel"
+					        Command="{Binding SelectChannelCommand}"
+					        CommandParameter="{x:Static img:ViewChannel.Alpha}" />
+				</StackPanel>
+
+				<StackPanel DockPanel.Dock="Right"
+				            Orientation="Horizontal"
+				            Spacing="8">
+					<TextBlock Text="Mip level:"
+					           VerticalAlignment="Center" />
+					<ComboBox MinWidth="190"
+					          ItemsSource="{Binding Mips}"
+					          SelectedItem="{Binding SelectedMip}"
+					          IsEnabled="{Binding CanChooseMip}" />
+				</StackPanel>
+			</DockPanel>
+		</Border>
+
+		<Border DockPanel.Dock="Right"
+		        Width="260"
+		        Padding="10,4,10,10"
+		        BorderBrush="{DynamicResource StrokeMidBrush}"
+		        BorderThickness="1,0,0,0">
+			<ScrollViewer VerticalScrollBarVisibility="Auto">
+				<ItemsControl ItemsSource="{Binding Details}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate x:DataType="vm:TextureDetail">
+							<StackPanel>
+								<TextBlock Classes="Small DetailLabel"
+								           Text="{Binding Label}" />
+								<TextBlock Classes="Small"
+								           TextWrapping="Wrap"
+								           Text="{Binding Value}" />
+							</StackPanel>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+			</ScrollViewer>
+		</Border>
+
+		<Panel Margin="10">
+			<Image x:Name="TextureView"
+			       Source="{Binding Image}"
+			       Stretch="Uniform" />
+
+			<TextBlock Text="{Binding ErrorMessage}"
+			           IsVisible="{Binding HasError}"
+			           Classes="Readable"
+			           TextWrapping="Wrap"
+			           TextAlignment="Center"
+			           HorizontalAlignment="Center"
+			           VerticalAlignment="Center"
+			           MaxWidth="400" />
+
+			<ctrl:LoadingOverlay IsVisible="{Binding IsLoading}" />
+		</Panel>
+	</DockPanel>
+</Window>
