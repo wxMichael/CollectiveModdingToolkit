@@ -202,6 +202,7 @@ internal static partial class GpuDetector
 	internal readonly record struct Adapter(string Name, long DedicatedMemory);
 
 	[StructLayout(LayoutKind.Sequential)]
+	// ReSharper disable once InconsistentNaming
 	private struct DXGI_ADAPTER_DESC1
 	{
 		public fixed char Description[128];

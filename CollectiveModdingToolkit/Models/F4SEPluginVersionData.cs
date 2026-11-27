@@ -23,6 +23,8 @@ using System.Buffers.Binary;
 using System.Linq;
 using System.Text;
 
+// ReSharper disable InconsistentNaming
+
 namespace CollectiveModdingToolkit.Models;
 
 /// <summary>

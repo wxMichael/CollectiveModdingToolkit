@@ -23,6 +23,8 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
+// ReSharper disable InconsistentNaming
+
 namespace CollectiveModdingToolkit.Models;
 
 public enum PROCESSINFOCLASS
