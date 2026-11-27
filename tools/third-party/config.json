@@ -72,6 +72,10 @@
 			"skipBundledNotices": true,
 			"note": "Its ThirdPartyNotices.txt covers code in other packages of that repository, not this one."
 		},
+		"BCnEncoder.Net": {
+			"licensePath": "LICENSE-MIT",
+			"note": "Dual licensed MIT or Unlicense; the MIT terms are used. The repository has no LICENSE file by that name."
+		},
 		"ini-parser-netstandard": {
 			"ref": "master",
 			"note": "No commit in the package metadata."

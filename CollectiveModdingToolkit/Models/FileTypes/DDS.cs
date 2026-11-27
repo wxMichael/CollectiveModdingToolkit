@@ -38,9 +38,14 @@ internal enum DXGI_FORMAT : uint
 	R32G32B32A32_FLOAT = 2,
 	R16G16B16A16_FLOAT = 10,
 	R16G16B16A16_UNORM = 11,
+	R16G16_FLOAT = 34,
+	R16G16_UNORM = 35,
 	R10G10B10A2_UNORM = 24,
 	R8G8B8A8_UNORM = 28,
 	R8G8B8A8_UNORM_SRGB = 29,
+	R32_FLOAT = 41,
+	R8G8_UNORM = 49,
+	R16_FLOAT = 54,
 	R16_UNORM = 56,
 	R8_UNORM = 61,
 	A8_UNORM = 65,
@@ -59,6 +64,7 @@ internal enum DXGI_FORMAT : uint
 	B8G8R8A8_UNORM = 87,
 	B8G8R8X8_UNORM = 88,
 	B8G8R8A8_UNORM_SRGB = 91,
+	B8G8R8X8_UNORM_SRGB = 93,
 	BC6H_UF16 = 95,
 	BC6H_SF16 = 96,
 	BC7_UNORM = 98,
@@ -108,6 +114,10 @@ public class DDS(string name, string pathFull, FileOrigin? origin) : FileBase(na
 
 	/// <summary>The legacy pixel format bit count for uncompressed formats.</summary>
 	internal uint RGBBitCount => _ddspf.RGBBitCount;
+
+	/// <summary>The legacy pixel format's channel masks, for uncompressed formats.</summary>
+	internal (uint R, uint G, uint B, uint A) ChannelMasks =>
+		(_ddspf.RBitMask, _ddspf.GBitMask, _ddspf.BBitMask, _ddspf.ABitMask);
 
 	/// <summary>Size of the header(s) preceding the pixel data.</summary>
 	internal int DataOffset => HeaderSize + (HasDx10Header ? HeaderDx10Size : 0);
