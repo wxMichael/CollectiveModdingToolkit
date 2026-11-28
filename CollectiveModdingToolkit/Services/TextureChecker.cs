@@ -342,6 +342,14 @@ public static partial class TextureChecker
 		}
 	}
 
+	/// <summary>Checks only a texture's file name, for files whose contents can't be read.</summary>
+	public static List<TextureIssue> CheckName(string relative)
+	{
+		List<TextureIssue> issues = [];
+		CheckName(issues, relative, Stem(relative));
+		return issues;
+	}
+
 	private static void CheckName(List<TextureIssue> issues, string relative, string stem)
 	{
 		var name = relative[(relative.LastIndexOfAny(['\\', '/']) + 1)..];

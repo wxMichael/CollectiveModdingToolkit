@@ -357,6 +357,14 @@ public static class Scanner
 			AddFileProblem(problems, game, manager, entry, ProblemType.EmptyFile, EmptyFileSeverity(fileName),
 				"This file is [bad]empty (0 bytes)[/bad].",
 				null, EmptyFileSolution, inner);
+
+			if ((options.TextureIssues || options.BestPractices) &&
+			    fileName.EndsWith(".dds", StringComparison.OrdinalIgnoreCase))
+				foreach (var issue in TextureChecker.CheckName(relative))
+					if (IsTextureIssueEnabled(options, issue))
+						AddFileProblem(problems, game, manager, entry, issue.Type, issue.Severity, issue.Summary,
+							null, issue.Solution, inner);
+
 			return;
 		}
 
