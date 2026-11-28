@@ -266,7 +266,7 @@ public static partial class Scanner
 					100.0 * index / Math.Max(1, topFolders.Length)));
 			}
 
-			ScanFile(context, entry, entry.Relative, name => files.ContainsKey(name), reportedFolders, null);
+			ScanFile(context, entry, entry.Relative, files.ContainsKey, reportedFolders, null);
 
 			// Only archives directly in Data are loaded by the game.
 			var fileName = parts[^1];
