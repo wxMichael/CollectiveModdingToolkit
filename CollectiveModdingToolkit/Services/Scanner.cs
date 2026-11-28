@@ -371,13 +371,13 @@ public static partial class Scanner
 					"[accent]Report it[/accent] to the mod author. It might be a junk file or mistake.", inner);
 		}
 
-		// Nothing else can be checked in a file with no contents, so this always runs. It's reported as a junk file.
-		if (generalChecks && !IsPlaceholder(fileName) && IsEmpty(entry, inner))
+		// Reported as a junk file. Nothing else can be checked in a file with no contents, but without Junk Files
+		// the file falls through so other checks (e.g. an empty texture's header) still report it.
+		if (generalChecks && options.JunkFiles && !IsPlaceholder(fileName) && IsEmpty(entry, inner))
 		{
-			if (options.JunkFiles)
-				AddFileProblem(problems, game, manager, entry, ProblemType.EmptyFile, EmptyFileSeverity(fileName),
-					"This file is [bad]empty (0 bytes)[/bad].",
-					null, EmptyFileSolution, inner);
+			AddFileProblem(problems, game, manager, entry, ProblemType.EmptyFile, EmptyFileSeverity(fileName),
+				"This file is [bad]empty (0 bytes)[/bad].",
+				null, EmptyFileSolution, inner);
 
 			if (options.TextureIssues &&
 			    fileName.EndsWith(".dds", StringComparison.OrdinalIgnoreCase))
