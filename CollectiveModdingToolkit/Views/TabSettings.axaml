@@ -199,6 +199,24 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					                    IsChecked="{Binding Settings.ScanTextureIssues}"
 					                    Description="Check DDS textures for invalid headers and dimensions." />
 
+					<TextBlock Classes="Small"
+					           FontWeight="Normal"
+					           Margin="0,6,0,0"
+					           Text="Kinds of problem to report" />
+
+					<ItemsControl ItemsSource="{Binding TextureProblems}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<StackPanel Spacing="4" />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:ProblemToggle">
+								<ctrl:SettingOption Header="{Binding Header}"
+								                    IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
 				</StackPanel>
 			</ScrollViewer>
 		</ContentPage>
@@ -217,6 +235,24 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					                    IsChecked="{Binding Settings.ScanMaterialIssues}"
 					                    Description="Check BGSM/BGEM materials for invalid files and for missing or unsuitable textures in their slots." />
 
+					<TextBlock Classes="Small"
+					           FontWeight="Normal"
+					           Margin="0,6,0,0"
+					           Text="Kinds of problem to report" />
+
+					<ItemsControl ItemsSource="{Binding MaterialProblems}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<StackPanel Spacing="4" />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:ProblemToggle">
+								<ctrl:SettingOption Header="{Binding Header}"
+								                    IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
 				</StackPanel>
 			</ScrollViewer>
 		</ContentPage>
@@ -255,6 +291,24 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					                    IsChecked="{Binding Settings.ScanRaceSubgraphs}"
 					                    Description="Speculative. Counts race animation subgraph records (RACE \ SADD). Adding too many may cause stutter when loading Cells. Base game count: 37. Warning threshold: 100." />
 
+					<TextBlock Classes="Small"
+					           FontWeight="Normal"
+					           Margin="0,6,0,0"
+					           Text="Archives (BA2): Kinds of problem to report" />
+
+					<ItemsControl ItemsSource="{Binding ArchiveProblems}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<StackPanel Spacing="4" />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:ProblemToggle">
+								<ctrl:SettingOption Header="{Binding Header}"
+								                    IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
 				</StackPanel>
 			</ScrollViewer>
 		</ContentPage>

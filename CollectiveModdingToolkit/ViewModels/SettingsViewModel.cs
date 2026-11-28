@@ -18,11 +18,26 @@
  *
  */
 
+using System.Collections.Generic;
+using System.Linq;
+using CollectiveModdingToolkit.Models;
 using CollectiveModdingToolkit.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace CollectiveModdingToolkit.ViewModels;
+
+/// <summary>A checkbox for one kind of problem the scanner can report.</summary>
+public sealed class ProblemToggle(ProblemType type)
+{
+	public string Header { get; } = ProblemInfo.Describe(type);
+
+	public bool IsEnabled
+	{
+		get => AppSettings.Current.IsProblemEnabled(type);
+		set => AppSettings.Current.SetProblemEnabled(type, value);
+	}
+}
 
 public sealed partial class SettingsViewModel(IShellService shell, UpdateViewModel update) : ViewModelBase
 {
@@ -40,6 +55,30 @@ public sealed partial class SettingsViewModel(IShellService shell, UpdateViewMod
 	/// <summary>Index of the selected sub-tab. 0 is General, 1 is Scanner.</summary>
 	[ObservableProperty]
 	public partial int SelectedSection { get; set; }
+
+	/// <summary>Kinds of problem reported on a texture itself.</summary>
+	public IReadOnlyList<ProblemToggle> TextureProblems { get; } = Toggles(
+		ProblemType.InvalidTexture, ProblemType.TextureCubemap, ProblemType.TextureDimensions,
+		ProblemType.TextureMipmaps, ProblemType.TextureWrongFormat, ProblemType.TextureMissingChannel,
+		ProblemType.TextureNonStandardFormat, ProblemType.TextureUnneededAlpha, ProblemType.TextureSwappedChannels,
+		ProblemType.TextureIncompleteData, ProblemType.TextureExtraData, ProblemType.TextureName,
+		ProblemType.TextureCopy);
+
+	/// <summary>Kinds of problem reported on a material or how it uses textures.</summary>
+	public IReadOnlyList<ProblemToggle> MaterialProblems { get; } = Toggles(
+		ProblemType.InvalidMaterial, ProblemType.MaterialEmpty, ProblemType.MaterialNotMaterial,
+		ProblemType.MaterialJson, ProblemType.MaterialWrongVersion, ProblemType.MaterialWrongExtension,
+		ProblemType.MaterialLeftover, ProblemType.MaterialMissingTexture, ProblemType.MaterialTextureExtension,
+		ProblemType.MaterialTextureNotDds, ProblemType.MaterialCubemap, ProblemType.MaterialWrongFormat,
+		ProblemType.MaterialMissingChannel, ProblemType.MaterialNonStandardFormat,
+		ProblemType.MaterialUnneededAlpha, ProblemType.MaterialMissingAlpha, ProblemType.MaterialSlotMismatch);
+
+	/// <summary>Kinds of problem about archives, which no other scan option covers.</summary>
+	public IReadOnlyList<ProblemToggle> ArchiveProblems { get; } = Toggles(
+		ProblemType.InvalidArchive, ProblemType.InvalidArchiveName);
+
+	private static List<ProblemToggle> Toggles(params ProblemType[] types) =>
+		types.Select(t => new ProblemToggle(t)).ToList();
 
 	[RelayCommand]
 	private void ShowLogFile() => shell.Reveal(AppPaths.LogFile);

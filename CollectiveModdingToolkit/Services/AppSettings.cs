@@ -19,11 +19,14 @@
  */
 
 using System;
+using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
+using CollectiveModdingToolkit.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CollectiveModdingToolkit.Services;
@@ -86,6 +89,15 @@ public sealed partial class AppSettings : ObservableObject
 	[ObservableProperty] public partial bool ScanBaseGame { get; set; } = false;
 	[ObservableProperty] public partial bool ScanDLC { get; set; } = false;
 	[ObservableProperty] public partial bool ScanCC { get; set; } = false;
+
+	/// <summary>Kinds of problem the scanner leaves out of its results. Saved as "scannerDisabledProblems".</summary>
+	[ObservableProperty]
+	public partial ImmutableHashSet<ProblemType> ScanDisabledProblems { get; set; } = [];
+
+	public bool IsProblemEnabled(ProblemType type) => !ScanDisabledProblems.Contains(type);
+
+	public void SetProblemEnabled(ProblemType type, bool enabled) =>
+		ScanDisabledProblems = enabled ? ScanDisabledProblems.Remove(type) : ScanDisabledProblems.Add(type);
 
 	partial void OnLogLevelChanged(LogLevel value) => Log.Level = value;
 
@@ -168,6 +180,16 @@ public sealed partial class AppSettings : ObservableObject
 
 					if (TryReadBool(root, "scannerCC", out var scanCC))
 						settings.ScanCC = scanCC;
+
+					if (root.TryGetProperty("scannerDisabledProblems", out var disabled) &&
+					    disabled.ValueKind == JsonValueKind.Array)
+						settings.ScanDisabledProblems = disabled.EnumerateArray()
+							.Where(e => e.ValueKind == JsonValueKind.String)
+							.Select(e => Enum.TryParse(e.GetString(), out ProblemType t) && Enum.IsDefined(t)
+								? t
+								: ProblemType.Unknown)
+							.Where(t => t != ProblemType.Unknown)
+							.ToImmutableHashSet();
 				}
 				else
 				{
@@ -226,6 +248,11 @@ public sealed partial class AppSettings : ObservableObject
 				writer.WriteBoolean("scannerBaseGame", ScanBaseGame);
 				writer.WriteBoolean("scannerDLC", ScanDLC);
 				writer.WriteBoolean("scannerCC", ScanCC);
+				writer.WriteStartArray("scannerDisabledProblems");
+				foreach (var type in ScanDisabledProblems.OrderBy(t => t.ToString(), StringComparer.Ordinal))
+					writer.WriteStringValue(type.ToString());
+
+				writer.WriteEndArray();
 				writer.WriteEndObject();
 			}
 

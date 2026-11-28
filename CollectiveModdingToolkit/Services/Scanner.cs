@@ -20,6 +20,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.IO.Hashing;
@@ -45,7 +46,8 @@ public sealed record ScanOptions(
 	bool ReadArchives,
 	bool BaseGame,
 	bool DLC,
-	bool CC)
+	bool CC,
+	ImmutableHashSet<ProblemType> DisabledProblems)
 {
 	/// <summary>True if any option needs the Data folder walked. Overview Issues and Race Subgraphs don't.</summary>
 	public bool NeedsFileWalk =>
@@ -59,7 +61,7 @@ public sealed record ScanOptions(
 			s.ScanOverviewIssues, s.ScanWrongFormat, s.ScanLoosePrevis, s.ScanJunkFiles, s.ScanProblemOverrides,
 			s.ScanRaceSubgraphs, s.ScanTextureIssues, s.ScanEmptyFiles,
 			s.ScanMaterialIssues, s.ScanBestPractices, s.ScanReadArchives,
-			s.ScanBaseGame, s.ScanDLC, s.ScanCC);
+			s.ScanBaseGame, s.ScanDLC, s.ScanCC, s.ScanDisabledProblems);
 }
 
 public static class Scanner
@@ -175,6 +177,9 @@ public static class Scanner
 				$"The scan [warning]failed[/warning] and results may be incomplete.\n{e.GetType().Name}: {e.Message}",
 				solution: "Please [accent]report this error[/accent].") { Title = "Scanner" });
 		}
+
+		// Problem kinds the user switched off in Settings.
+		if (!options.DisabledProblems.IsEmpty) problems.RemoveAll(p => options.DisabledProblems.Contains(p.Type));
 
 		return problems;
 	}
