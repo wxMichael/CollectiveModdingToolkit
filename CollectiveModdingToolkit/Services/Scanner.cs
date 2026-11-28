@@ -41,7 +41,6 @@ public sealed record ScanOptions(
 	bool ProblemOverrides,
 	bool RaceSubgraphs,
 	bool TextureIssues,
-	bool EmptyFiles,
 	bool MaterialIssues,
 	bool BestPractices,
 	bool ReadArchives,
@@ -52,15 +51,15 @@ public sealed record ScanOptions(
 {
 	/// <summary>True if any option needs the Data folder walked. Overview Issues and Race Subgraphs don't.</summary>
 	public bool NeedsFileWalk =>
-		WrongFormat || LoosePrevis || JunkFiles || ProblemOverrides || TextureIssues || EmptyFiles ||
-		MaterialIssues || BestPractices;
+		WrongFormat || LoosePrevis || JunkFiles || ProblemOverrides || TextureIssues || MaterialIssues ||
+		BestPractices;
 
 	public bool Any => OverviewIssues || NeedsFileWalk || RaceSubgraphs;
 
 	public static ScanOptions FromSettings(AppSettings s) =>
 		new(
 			s.ScanOverviewIssues, s.ScanWrongFormat, s.ScanLoosePrevis, s.ScanJunkFiles, s.ScanProblemOverrides,
-			s.ScanRaceSubgraphs, s.ScanTextureIssues, s.ScanEmptyFiles,
+			s.ScanRaceSubgraphs, s.ScanTextureIssues,
 			s.ScanMaterialIssues, s.ScanBestPractices, s.ScanReadArchives,
 			s.ScanBaseGame, s.ScanDLC, s.ScanCC, s.ScanDisabledProblems);
 }
@@ -234,7 +233,7 @@ public static partial class Scanner
 		var archivesEnabled = new HashSet<string>(game.ArchivesEnabled, StringComparer.OrdinalIgnoreCase);
 		var readArchives = options.ReadArchives &&
 		                   (options.WrongFormat || options.JunkFiles || options.ProblemOverrides ||
-		                    options.TextureIssues || options.EmptyFiles || options.MaterialIssues);
+		                    options.TextureIssues || options.MaterialIssues);
 		if (options.MaterialIssues)
 			context.Textures = TextureLookup.Build(game, files, e => GetSourcePath(manager, e),
 				TextureCoverageFor(options), name => ArchiveTextureCoverage(game, options, readArchives, name),
@@ -372,12 +371,13 @@ public static partial class Scanner
 					"[accent]Report it[/accent] to the mod author. It might be a junk file or mistake.", inner);
 		}
 
-		// Nothing else can be checked in a file with no contents.
-		if (options.EmptyFiles && generalChecks && !IsPlaceholder(fileName) && IsEmpty(entry, inner))
+		// Nothing else can be checked in a file with no contents, so this always runs. It's reported as a junk file.
+		if (generalChecks && !IsPlaceholder(fileName) && IsEmpty(entry, inner))
 		{
-			AddFileProblem(problems, game, manager, entry, ProblemType.EmptyFile, EmptyFileSeverity(fileName),
-				"This file is [bad]empty (0 bytes)[/bad].",
-				null, EmptyFileSolution, inner);
+			if (options.JunkFiles)
+				AddFileProblem(problems, game, manager, entry, ProblemType.EmptyFile, EmptyFileSeverity(fileName),
+					"This file is [bad]empty (0 bytes)[/bad].",
+					null, EmptyFileSolution, inner);
 
 			if (options.TextureIssues &&
 			    fileName.EndsWith(".dds", StringComparison.OrdinalIgnoreCase))
