@@ -128,7 +128,8 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 				            Spacing="4"
 				            Margin="4,0">
 					<Button Content="Settings"
-					        Classes="Small" />
+					        Classes="Small"
+					        Command="{Binding OpenSettingsCommand}" />
 					<Button Content="Scan"
 					        Classes="Small Primary"
 					        Width="80"

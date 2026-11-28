@@ -40,6 +40,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 	</UserControl.Resources>
 
 	<TabbedPage Name="SettingsTabs"
+	            SelectedIndex="{Binding SelectedSection, Mode=TwoWay}"
 	            TabPlacement="Left">
 
 		<ContentPage x:DataType="vm:SettingsViewModel" DataContext="{Binding #SettingsTabs.DataContext}"

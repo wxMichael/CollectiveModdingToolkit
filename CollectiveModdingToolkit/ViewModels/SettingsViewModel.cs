@@ -19,12 +19,15 @@
  */
 
 using CollectiveModdingToolkit.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace CollectiveModdingToolkit.ViewModels;
 
 public sealed partial class SettingsViewModel(IShellService shell, UpdateViewModel update) : ViewModelBase
 {
+	public const int ScannerSection = 1;
+
 	/// <summary>Design-time only.</summary>
 	public SettingsViewModel() : this(new ShellService(), new UpdateViewModel())
 	{
@@ -33,6 +36,10 @@ public sealed partial class SettingsViewModel(IShellService shell, UpdateViewMod
 	public static AppSettings Settings => AppSettings.Current;
 
 	public UpdateViewModel Update { get; } = update;
+
+	/// <summary>Index of the selected sub-tab. 0 is General, 1 is Scanner.</summary>
+	[ObservableProperty]
+	public partial int SelectedSection { get; set; }
 
 	[RelayCommand]
 	private void ShowLogFile() => shell.Reveal(AppPaths.LogFile);

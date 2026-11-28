@@ -31,6 +31,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 	/// <summary>Index of the Materials tab in the window's tab strip.</summary>
 	private const int MaterialsTabIndex = 3;
 
+	/// <summary>Index of the Settings tab in the window's tab strip.</summary>
+	private const int SettingsTabIndex = 7;
+
 	/// <summary>Also used by the XAML previewer.</summary>
 	public MainWindowViewModel() : this(new ShellService(), new ClipboardService(), new DialogService())
 	{
@@ -44,7 +47,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 		F4SE = new F4SEViewModel(Session, shell);
 		Archives = new ArchivesViewModel(Session, shell, dialogs);
 		Materials = new MaterialsViewModel(Session, shell, dialogs);
-		Scanner = new TabScannerViewModel(Session, shell, clipboard, dialogs, EditMaterial);
+		Scanner = new TabScannerViewModel(Session, shell, clipboard, dialogs, EditMaterial,
+			() =>
+			{
+				Settings?.SelectedSection = SettingsViewModel.ScannerSection;
+				SelectedTab = SettingsTabIndex;
+			});
 		Downgrader = new DowngraderViewModel(Session, shell, dialogs);
 		Tools = new ToolsViewModel(shell, clipboard);
 		Settings = new SettingsViewModel(shell, Update);
