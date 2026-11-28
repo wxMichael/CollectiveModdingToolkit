@@ -59,40 +59,40 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 		<TabControl SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
 			<TabItem Header="Overview">
-				<v:TabOverview DataContext="{Binding Overview}" />
+				<v:TabOverview Classes="TabPage" DataContext="{Binding Overview}" />
 			</TabItem>
 			<TabItem Header="F4SE">
-				<v:TabF4SE DataContext="{Binding F4SE}" />
+				<v:TabF4SE Classes="TabPage" DataContext="{Binding F4SE}" />
 			</TabItem>
 			<TabItem Header="Archives">
-				<v:TabArchives DataContext="{Binding Archives}" />
+				<v:TabArchives Classes="TabPage" DataContext="{Binding Archives}" />
 			</TabItem>
 			<TabItem Header="Materials">
-				<v:TabMaterials DataContext="{Binding Materials}" />
+				<v:TabMaterials Classes="TabPage" DataContext="{Binding Materials}" />
 			</TabItem>
 			<!-- <TabItem Header="Modules">
-				<v:TabModules />
+				<v:TabModules Classes="TabPage" />
 			</TabItem> -->
 			<TabItem Header="Scanner">
-				<v:TabScanner DataContext="{Binding Scanner}" />
+				<v:TabScanner Classes="TabPage" DataContext="{Binding Scanner}" />
 			</TabItem>
 			<TabItem Header="Downgrader">
-				<v:TabDowngrader DataContext="{Binding Downgrader}" />
+				<v:TabDowngrader Classes="TabPage" DataContext="{Binding Downgrader}" />
 			</TabItem>
 			<TabItem Header="Tools">
-				<v:TabTools DataContext="{Binding Tools}" />
+				<v:TabTools Classes="TabPage" DataContext="{Binding Tools}" />
 			</TabItem>
 			<TabItem Header="Settings">
 				<v:TabSettings DataContext="{Binding Settings}" />
 			</TabItem>
 			<TabItem Header="About">
-				<v:TabAbout DataContext="{Binding About}" />
+				<v:TabAbout Classes="TabPage" DataContext="{Binding About}" />
 			</TabItem>
 			<TabItem Header="Update"
 			         Classes="Update"
 			         Background="{DynamicResource AccentBrush}"
 			         IsVisible="{Binding Update.IsUpdateAvailable}">
-				<v:TabUpdate DataContext="{Binding Update}" />
+				<v:TabUpdate Classes="TabPage" DataContext="{Binding Update}" />
 			</TabItem>
 		</TabControl>
 	</dialogHost:DialogHost>

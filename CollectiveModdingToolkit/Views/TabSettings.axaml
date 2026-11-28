@@ -39,65 +39,225 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 		<conv:EnumIsConverter x:Key="EnumIs" />
 	</UserControl.Resources>
 
-	<StackPanel Orientation="Horizontal"
-	            VerticalAlignment="Top"
-	            HorizontalAlignment="Left"
-	            Spacing="5">
+	<TabbedPage Name="SettingsTabs"
+	            TabPlacement="Left">
 
-		<ctrl:GroupBox Header="Log Level">
-			<StackPanel Orientation="Vertical"
-			            ToolTip.Tip="How much detail is written to the log file. Debug is the most useful when reporting a problem.">
-				<RadioButton GroupName="LogLevel"
-				             Content="Debug"
-				             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Debug}" />
-				<RadioButton GroupName="LogLevel"
-				             Content="Info"
-				             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Info}" />
-				<RadioButton GroupName="LogLevel"
-				             Content="Warning"
-				             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Warning}" />
-				<RadioButton GroupName="LogLevel"
-				             Content="Error"
-				             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Error}" />
-			</StackPanel>
-		</ctrl:GroupBox>
+		<ContentPage x:DataType="vm:SettingsViewModel" DataContext="{Binding #SettingsTabs.DataContext}"
+		             Icon="{DynamicResource SemiIconSetting}" Header="General">
+			<StackPanel Orientation="Horizontal"
+			            VerticalAlignment="Top"
+			            HorizontalAlignment="Left">
 
-		<ctrl:GroupBox Header="Files">
-			<StackPanel Orientation="Vertical"
-			            Spacing="5">
-				<Button Content="Show Log File"
-				        Command="{Binding ShowLogFileCommand}" />
-				<Button Content="Show Settings File"
-				        Command="{Binding ShowSettingsFileCommand}" />
-			</StackPanel>
-		</ctrl:GroupBox>
+				<ctrl:GroupBox Header="Log Level">
+					<StackPanel Orientation="Vertical"
+					            ToolTip.Tip="How much detail is written to the log file. Debug is the most useful when reporting a problem.">
+						<RadioButton GroupName="LogLevel"
+						             Content="Debug"
+						             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Debug}" />
+						<RadioButton GroupName="LogLevel"
+						             Content="Info"
+						             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Info}" />
+						<RadioButton GroupName="LogLevel"
+						             Content="Warning"
+						             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Warning}" />
+						<RadioButton GroupName="LogLevel"
+						             Content="Error"
+						             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Error}" />
+					</StackPanel>
+				</ctrl:GroupBox>
 
-		<ctrl:GroupBox Header="Update Check">
-			<StackPanel Orientation="Vertical"
-			            Spacing="5"
-			            Width="340">
-				<CheckBox Content="Check on launch"
-				          FontWeight="Normal"
-				          IsChecked="{Binding Settings.CheckForUpdates, Mode=TwoWay}"
-				          ToolTip.Tip="Check Nexus Mods for a new version when the toolkit starts (at most once every 12 hours)." />
-				<Button Content="Check Now"
-				        Command="{Binding Update.CheckNowCommand}" />
-				<TextBlock Classes="Small"
-				           FontWeight="Normal"
-				           TextWrapping="Wrap"
-				           Text="Checking..."
-				           IsVisible="{Binding Update.IsChecking}" />
-				<TextBlock Classes="Small"
-				           FontWeight="Normal"
-				           TextWrapping="Wrap"
-				           Text="{Binding Update.StatusMessage}"
-				           IsVisible="{Binding Update.StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-				<TextBlock Classes="Small Bad"
-				           FontWeight="Normal"
-				           TextWrapping="Wrap"
-				           Text="{Binding Update.ErrorMessage}"
-				           IsVisible="{Binding Update.ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+				<ctrl:GroupBox Header="Files">
+					<StackPanel Orientation="Vertical"
+					            Spacing="5">
+						<Button Content="Show Log File"
+						        Command="{Binding ShowLogFileCommand}" />
+						<Button Content="Show Settings File"
+						        Command="{Binding ShowSettingsFileCommand}" />
+					</StackPanel>
+				</ctrl:GroupBox>
+
+				<ctrl:GroupBox Header="Update Check">
+					<StackPanel Orientation="Vertical"
+					            Spacing="5"
+					            Width="340">
+						<CheckBox Content="Check on launch"
+						          FontWeight="Normal"
+						          IsChecked="{Binding Settings.CheckForUpdates, Mode=TwoWay}"
+						          ToolTip.Tip="Check Nexus Mods for a new version when the toolkit starts (at most once every 12 hours)." />
+						<Button Content="Check Now"
+						        Command="{Binding Update.CheckNowCommand}" />
+						<TextBlock Classes="Small"
+						           FontWeight="Normal"
+						           TextWrapping="Wrap"
+						           Text="Checking..."
+						           IsVisible="{Binding Update.IsChecking}" />
+						<TextBlock Classes="Small"
+						           FontWeight="Normal"
+						           TextWrapping="Wrap"
+						           Text="{Binding Update.StatusMessage}"
+						           IsVisible="{Binding Update.StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+						<TextBlock Classes="Small Bad"
+						           FontWeight="Normal"
+						           TextWrapping="Wrap"
+						           Text="{Binding Update.ErrorMessage}"
+						           IsVisible="{Binding Update.ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+					</StackPanel>
+				</ctrl:GroupBox>
 			</StackPanel>
-		</ctrl:GroupBox>
-	</StackPanel>
+		</ContentPage>
+
+		<ContentPage x:DataType="vm:SettingsViewModel" DataContext="{Binding #SettingsTabs.DataContext}"
+		             Icon="{DynamicResource SemiIconScan}" Header="Scanner">
+			<ScrollViewer AllowAutoHide="False"
+			              Theme="{DynamicResource StaticScrollViewer}">
+				<StackPanel Orientation="Vertical"
+				            VerticalAlignment="Top"
+				            HorizontalAlignment="Left"
+				            Spacing="4"
+				            Margin="5">
+
+					<ctrl:SettingOption Header="Read BA2 Archives"
+					                    IsChecked="{Binding Settings.ScanReadArchives}" />
+
+					<ctrl:SettingOption Header="Scan Base Game Files"
+					                    IsChecked="{Binding Settings.ScanBaseGame}" />
+
+					<ctrl:SettingOption Header="Scan DLC Files (Season Pass content)"
+					                    IsChecked="{Binding Settings.ScanDLC}" />
+
+					<ctrl:SettingOption Header="Scan Creation Club Files (Creations Bundle content)"
+					                    IsChecked="{Binding Settings.ScanCC}" />
+
+					<ctrl:SettingOption Header="Modding Best Practices"
+					                    IsChecked="{Binding Settings.ScanBestPractices}"
+					                    Description="Intended for mod authors. Suggestions for things that work but could be better, such as non-standard texture formats, unused alpha channels, and texture names that don't match their slot. Authors' original source files may be required to address these." />
+
+					<ctrl:SettingOption Header="Include findings from the Overview Tab"
+					                    IsChecked="{Binding Settings.ScanOverviewIssues}" />
+
+					<ctrl:GroupBox Header="Scan Categories">
+						<StackPanel Orientation="Vertical"
+						            VerticalAlignment="Top"
+						            HorizontalAlignment="Left"
+						            Spacing="4"
+						            Margin="5">
+
+							<TextBlock
+								Foreground="{DynamicResource NeutralBrushBright}"
+								FontSize="{StaticResource Small}"
+								Text="These options are also present on later tabs, where they can be configured further." />
+
+							<ctrl:SettingOption Header="Texture Issues"
+							                    IsChecked="{Binding Settings.ScanTextureIssues}"
+							                    Description="Check DDS textures for invalid headers and dimensions." />
+
+							<ctrl:SettingOption Header="Material Issues"
+							                    IsChecked="{Binding Settings.ScanMaterialIssues}"
+							                    Description="Check BGSM/BGEM materials for invalid files and for missing or unsuitable textures in their slots." />
+
+							<ctrl:SettingOption Header="Problem Overrides"
+							                    IsChecked="{Binding Settings.ScanProblemOverrides}"
+							                    Description="Check for overrides that typically cause issues, such as outdated F4SE script files or loose AnimTextData folders." />
+
+							<ctrl:SettingOption Header="Wrong File Formats"
+							                    IsChecked="{Binding Settings.ScanWrongFormat}"
+							                    Description="Check file types against a whitelist per Data folder, e.g. MP3 instead of XWM/WAV in Data/Sound/." />
+
+							<ctrl:SettingOption Header="Loose Previs"
+							                    IsChecked="{Binding Settings.ScanLoosePrevis}"
+							                    Description="Report loose Data/Vis/ and Data/Meshes/Precombined/ folders." />
+
+							<ctrl:SettingOption Header="Empty Files"
+							                    IsChecked="{Binding Settings.ScanEmptyFiles}"
+							                    Description="Report files with no content (0 bytes). These are sometimes intentional, so investigation is needed before action." />
+
+							<ctrl:SettingOption Header="Junk Files"
+							                    IsChecked="{Binding Settings.ScanJunkFiles}"
+							                    Description="Report junk files such as desktop.ini and Thumbs.db, and leftover fomod folders." />
+
+							<ctrl:SettingOption Header="Race Subgraphs"
+							                    IsChecked="{Binding Settings.ScanRaceSubgraphs}"
+							                    Description="Speculative. Counts race animation subgraph records (RACE \ SADD). Adding too many may cause stutter when loading Cells. Base game count: 37. Warning threshold: 100." />
+						</StackPanel>
+					</ctrl:GroupBox>
+				</StackPanel>
+			</ScrollViewer>
+		</ContentPage>
+
+		<ContentPage x:DataType="vm:SettingsViewModel" DataContext="{Binding #SettingsTabs.DataContext}"
+		             Icon="{DynamicResource SemiIconImage}" Header="Textures">
+			<ScrollViewer AllowAutoHide="False"
+			              Theme="{DynamicResource StaticScrollViewer}">
+				<StackPanel Orientation="Vertical"
+				            VerticalAlignment="Top"
+				            HorizontalAlignment="Left"
+				            Spacing="4"
+				            Margin="5">
+
+					<ctrl:SettingOption Header="Texture Issues"
+					                    IsChecked="{Binding Settings.ScanTextureIssues}"
+					                    Description="Check DDS textures for invalid headers and dimensions." />
+
+				</StackPanel>
+			</ScrollViewer>
+		</ContentPage>
+
+		<ContentPage x:DataType="vm:SettingsViewModel" DataContext="{Binding #SettingsTabs.DataContext}"
+		             Icon="{DynamicResource SemiIconFile}" Header="Materials">
+			<ScrollViewer AllowAutoHide="False"
+			              Theme="{DynamicResource StaticScrollViewer}">
+				<StackPanel Orientation="Vertical"
+				            VerticalAlignment="Top"
+				            HorizontalAlignment="Left"
+				            Spacing="4"
+				            Margin="5">
+
+					<ctrl:SettingOption Header="Material Issues"
+					                    IsChecked="{Binding Settings.ScanMaterialIssues}"
+					                    Description="Check BGSM/BGEM materials for invalid files and for missing or unsuitable textures in their slots." />
+
+				</StackPanel>
+			</ScrollViewer>
+		</ContentPage>
+
+		<ContentPage x:DataType="vm:SettingsViewModel" DataContext="{Binding #SettingsTabs.DataContext}"
+		             Icon="{DynamicResource SemiIconFile}" Header="Miscellaneous">
+			<ScrollViewer AllowAutoHide="False"
+			              Theme="{DynamicResource StaticScrollViewer}">
+				<StackPanel Orientation="Vertical"
+				            VerticalAlignment="Top"
+				            HorizontalAlignment="Left"
+				            Spacing="4"
+				            Margin="5">
+
+					<ctrl:SettingOption Header="Problem Overrides"
+					                    IsChecked="{Binding Settings.ScanProblemOverrides}"
+					                    Description="Check for overrides that typically cause issues, such as outdated F4SE script files or loose AnimTextData folders." />
+
+					<ctrl:SettingOption Header="Wrong File Formats"
+					                    IsChecked="{Binding Settings.ScanWrongFormat}"
+					                    Description="Check file types against a whitelist per Data folder, e.g. MP3 instead of XWM/WAV in Data/Sound/." />
+
+					<ctrl:SettingOption Header="Loose Previs"
+					                    IsChecked="{Binding Settings.ScanLoosePrevis}"
+					                    Description="Report loose Data/Vis/ and Data/Meshes/Precombined/ folders." />
+
+					<ctrl:SettingOption Header="Empty Files"
+					                    IsChecked="{Binding Settings.ScanEmptyFiles}"
+					                    Description="Report files with no content (0 bytes). These are sometimes intentional, so investigation is needed before action." />
+
+					<ctrl:SettingOption Header="Junk Files"
+					                    IsChecked="{Binding Settings.ScanJunkFiles}"
+					                    Description="Report junk files such as desktop.ini and Thumbs.db, and leftover fomod folders." />
+
+					<ctrl:SettingOption Header="Race Subgraphs"
+					                    IsChecked="{Binding Settings.ScanRaceSubgraphs}"
+					                    Description="Speculative. Counts race animation subgraph records (RACE \ SADD). Adding too many may cause stutter when loading Cells. Base game count: 37. Warning threshold: 100." />
+
+				</StackPanel>
+			</ScrollViewer>
+		</ContentPage>
+
+	</TabbedPage>
+
 </UserControl>

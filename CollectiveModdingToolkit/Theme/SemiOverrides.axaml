@@ -62,6 +62,10 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 	<StaticResource x:Key="TabItemLinePipePointeroverBorderBrush" ResourceKey="AccentHoverBrush" />
 	<StaticResource x:Key="TabItemLinePipePressedBorderBrush" ResourceKey="AccentActiveBrush" />
 
+	<!-- Side tabs (Settings) fill the selected tab and tint its icon -->
+	<StaticResource x:Key="TabItemLineHeaderSelectedBackground" ResourceKey="AccentTintBrush" />
+	<StaticResource x:Key="TabItemIconSelectedForeground" ResourceKey="AccentBrush" />
+
 	<!-- Focus rings -->
 	<StaticResource x:Key="TextBoxFocusBorderBrush" ResourceKey="AccentBrush" />
 	<StaticResource x:Key="TextBoxBorderedPointeroverBorderBrush" ResourceKey="AccentHoverBrush" />

@@ -128,70 +128,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 				            Spacing="4"
 				            Margin="4,0">
 					<Button Content="Settings"
-					        Classes="Small">
-						<Button.Flyout>
-							<Flyout Placement="BottomEdgeAlignedRight">
-								<StackPanel Spacing="4"
-								            Width="260">
-
-									<ctrl:SettingOption Header="Read BA2 Archives"
-									                    IsChecked="{Binding Settings.ScanReadArchives}" />
-
-									<ctrl:SettingOption Header="Overview Tab Issues"
-									                    IsChecked="{Binding Settings.ScanOverviewIssues}" />
-
-									<ctrl:SettingOption Header="Texture Issues"
-									                    IsChecked="{Binding Settings.ScanTextureIssues}"
-									                    Description="Check DDS textures for invalid headers and dimensions." />
-
-									<ctrl:SettingOption Header="Material Issues"
-									                    IsChecked="{Binding Settings.ScanMaterialIssues}"
-									                    Description="Check BGSM/BGEM materials for invalid files and for missing or unsuitable textures in their slots." />
-
-									<ctrl:SettingOption Header="Problem Overrides"
-									                    IsChecked="{Binding Settings.ScanProblemOverrides}"
-									                    Description="Check for overrides that typically cause issues, such as outdated F4SE script files or loose AnimTextData folders." />
-
-									<ctrl:SettingOption Header="Wrong File Formats"
-									                    IsChecked="{Binding Settings.ScanWrongFormat}"
-									                    Description="Check file types against a whitelist per Data folder, e.g. MP3 instead of XWM/WAV in Data/Sound/." />
-
-									<ctrl:SettingOption Header="Loose Previs"
-									                    IsChecked="{Binding Settings.ScanLoosePrevis}"
-									                    Description="Report loose Data/Vis/ and Data/Meshes/Precombined/ folders." />
-
-									<ctrl:SettingOption Header="Modding Best Practices"
-									                    IsChecked="{Binding Settings.ScanBestPractices}"
-									                    Description="Intended for mod authors. Suggestions for things that work but could be better, such as JSON materials, non-standard texture formats, unused alpha channels, and texture names that don't match their slot." />
-
-									<ctrl:SettingOption Header="Empty Files"
-									                    IsChecked="{Binding Settings.ScanEmptyFiles}"
-									                    Description="Report files with no content (0 bytes). These are sometimes intentional, so investigation is needed before action." />
-
-									<ctrl:SettingOption Header="Junk Files"
-									                    IsChecked="{Binding Settings.ScanJunkFiles}"
-									                    Description="Report junk files such as desktop.ini and Thumbs.db, and leftover fomod folders." />
-
-									<ctrl:SettingOption Header="Race Subgraphs"
-									                    IsChecked="{Binding Settings.ScanRaceSubgraphs}"
-									                    Description="Speculative. Counts race animation subgraph records (RACE \ SADD). Adding too many may cause stutter when loading Cells. Base game count: 37. Warning threshold: 100." />
-
-									<ctrl:SettingOption Header="Scan Base Game Files"
-									                    IsChecked="{Binding Settings.ScanBaseGame}"
-									                    Description="Run enabled checks on files that are part of the base game." />
-
-									<ctrl:SettingOption Header="Scan DLC Files"
-									                    IsChecked="{Binding Settings.ScanDLC}"
-									                    Description="Run enabled checks on files from DLC (Season Pass)." />
-
-									<ctrl:SettingOption Header="Scan Creation Club Files"
-									                    IsChecked="{Binding Settings.ScanCC}"
-									                    Description="Run enabled checks on files from Creation Club mods (Creations Bundle)." />
-
-								</StackPanel>
-							</Flyout>
-						</Button.Flyout>
-					</Button>
+					        Classes="Small" />
 					<Button Content="Scan"
 					        Classes="Small Primary"
 					        Width="80"

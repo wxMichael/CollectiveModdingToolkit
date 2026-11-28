@@ -48,7 +48,8 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 	<!-- The accent underline is themed via the TabItemLinePipe* keys in Theme/SemiOverrides.axaml -->
 
-	<Style Selector="TabControl /template/ ContentPresenter#PART_SelectedContentHost">
+	<!-- Tab views opt in with Classes="TabPage". Settings does not, so it fills its tab edge to edge -->
+	<Style Selector="UserControl.TabPage">
 		<Setter Property="Padding" Value="5" />
 	</Style>
 </Styles>
