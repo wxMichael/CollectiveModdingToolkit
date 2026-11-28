@@ -61,12 +61,15 @@ public sealed partial class SettingsViewModel(IShellService shell, UpdateViewMod
 		ProblemType.InvalidTexture, ProblemType.TextureCubemap, ProblemType.TextureDimensions,
 		ProblemType.TextureMipmaps, ProblemType.TextureWrongFormat, ProblemType.TextureMissingChannel,
 		ProblemType.TextureNonStandardFormat, ProblemType.TextureUnneededAlpha, ProblemType.TextureSwappedChannels,
-		ProblemType.TextureIncompleteData, ProblemType.TextureExtraData, ProblemType.TextureName,
-		ProblemType.TextureCopy);
+		ProblemType.TextureIncompleteData, ProblemType.TextureExtraData, ProblemType.TextureName);
+
+	/// <summary>Kinds of problem reported on any file, which no other scan option covers.</summary>
+	public IReadOnlyList<ProblemToggle> FileProblems { get; } = Toggles(
+		ProblemType.EmptyFile, ProblemType.FileCopy);
 
 	/// <summary>Kinds of problem reported on a material or how it uses textures.</summary>
 	public IReadOnlyList<ProblemToggle> MaterialProblems { get; } = Toggles(
-		ProblemType.InvalidMaterial, ProblemType.MaterialEmpty, ProblemType.MaterialNotMaterial,
+		ProblemType.InvalidMaterial, ProblemType.MaterialNotMaterial,
 		ProblemType.MaterialJson, ProblemType.MaterialWrongVersion, ProblemType.MaterialWrongExtension,
 		ProblemType.MaterialLeftover, ProblemType.MaterialMissingTexture, ProblemType.MaterialTextureExtension,
 		ProblemType.MaterialTextureNotDds, ProblemType.MaterialCubemap, ProblemType.MaterialWrongFormat,

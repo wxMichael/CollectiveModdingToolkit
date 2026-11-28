@@ -25,6 +25,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.IO.Hashing;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using CollectiveModdingToolkit.Managers;
 using CollectiveModdingToolkit.Models;
@@ -64,8 +65,12 @@ public sealed record ScanOptions(
 			s.ScanBaseGame, s.ScanDLC, s.ScanCC, s.ScanDisabledProblems);
 }
 
-public static class Scanner
+public static partial class Scanner
 {
+	/// <summary>Names Windows (" - Copy", " - Copy (2)", " (2)") and macOS (" copy", " copy 2") give copies.</summary>
+	[GeneratedRegex(@" - copy( \(\d+\))?$| copy( \d+)?$| \(\d+\)$", RegexOptions.IgnoreCase)]
+	private static partial Regex CopyNameRegex();
+
 	private const int RaceSubgraphThreshold = 100;
 
 	public const string InfoRaceSubgraphs =
@@ -352,11 +357,23 @@ public static class Scanner
 		var root = dirs.Length > 0 ? dirs[0].ToLowerInvariant() : null;
 		var archived = inner != null;
 
-		// Nothing else can be checked in a file with no contents, and the fomod folder is reported as a whole.
-		// Skip check for Python app _internal folders.
-		if (options.EmptyFiles && root != "fomod" && !IsPlaceholder(fileName)
-		    && !dirs.Any(d => d.Equals("_internal", StringComparison.OrdinalIgnoreCase))
-		    && IsEmpty(entry, inner))
+		// Checks for every file, whatever its type. The fomod folder is reported as a whole, and Python apps'
+		// _internal folders are skipped.
+		var generalChecks = root != "fomod" &&
+		                    !dirs.Any(d => d.Equals("_internal", StringComparison.OrdinalIgnoreCase));
+
+		if (generalChecks && options.JunkFiles && !IsPlaceholder(fileName) &&
+		    (root == null || DataWhitelist.ContainsKey(root)))
+		{
+			var dotIndex = fileName.LastIndexOf('.');
+			if (CopyNameRegex().IsMatch(dotIndex >= 0 ? fileName[..dotIndex] : fileName))
+				AddFileProblem(problems, game, manager, entry, ProblemType.FileCopy, Severity.Low,
+					"This looks like [warning]an accidental copy[/warning] of another file.", null,
+					"[accent]Report it[/accent] to the mod author. It might be a junk file or mistake.", inner);
+		}
+
+		// Nothing else can be checked in a file with no contents.
+		if (options.EmptyFiles && generalChecks && !IsPlaceholder(fileName) && IsEmpty(entry, inner))
 		{
 			AddFileProblem(problems, game, manager, entry, ProblemType.EmptyFile, EmptyFileSeverity(fileName),
 				"This file is [bad]empty (0 bytes)[/bad].",

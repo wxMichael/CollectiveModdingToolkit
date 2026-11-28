@@ -112,8 +112,7 @@ public static class MaterialChecker
 		switch (header.Format)
 		{
 			case MaterialFormat.Empty:
-				issues.Add(new MaterialIssue(ProblemType.MaterialEmpty, Error,
-					"This material is [bad]empty (0 bytes)[/bad].", ReportSolution));
+				// Reported for every kind of file by the scanner's Empty Files check.
 				return issues;
 			case MaterialFormat.Unknown:
 				issues.Add(new MaterialIssue(ProblemType.MaterialNotMaterial, Error,

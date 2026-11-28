@@ -61,7 +61,6 @@ public enum ProblemType
 	InvalidTexture,
 	EmptyFile,
 	InvalidMaterial,
-	MaterialEmpty,
 	MaterialNotMaterial,
 	MaterialJson,
 	MaterialWrongVersion,
@@ -90,7 +89,7 @@ public enum ProblemType
 	TextureIncompleteData,
 	TextureExtraData,
 	TextureName,
-	TextureCopy,
+	FileCopy,
 }
 
 /// <summary>What kind of fix a problem suggests. The text itself is in <see cref="ProblemInfo.Solution" />.</summary>
@@ -305,10 +304,9 @@ public class ProblemInfo : ObservableObject
 			ProblemType.TextureIncompleteData => "Incomplete Pixel Data",
 			ProblemType.TextureExtraData => "Extra Pixel Data",
 			ProblemType.TextureName => "Invalid Texture Name",
-			ProblemType.TextureCopy => "Accidental Copy",
+			ProblemType.FileCopy => "Accidental Copy",
 			ProblemType.EmptyFile => "Empty File",
 			ProblemType.InvalidMaterial => "Invalid Material",
-			ProblemType.MaterialEmpty => "Empty Material",
 			ProblemType.MaterialNotMaterial => "Not a Material",
 			ProblemType.MaterialJson => "JSON Material",
 			ProblemType.MaterialWrongVersion => "Wrong Material Version",

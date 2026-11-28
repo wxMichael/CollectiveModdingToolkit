@@ -21,7 +21,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Text.RegularExpressions;
 using CollectiveModdingToolkit.Materials;
 using CollectiveModdingToolkit.Models;
 using CollectiveModdingToolkit.Models.FileTypes;
@@ -40,7 +39,7 @@ public readonly record struct TextureIssue(
 /// <summary>
 ///     Header-level checks for DDS textures, based on vanilla Fallout 4 headers and D3D11's limits.
 /// </summary>
-public static partial class TextureChecker
+public static class TextureChecker
 {
 	/// <summary>Largest texture edge D3D11 (feature level 11) can create.</summary>
 	private const uint MaxEdge = 16384;
@@ -68,10 +67,6 @@ public static partial class TextureChecker
 
 	/// <summary>Suffixes of regular (non-cubemap) textures.</summary>
 	private static readonly HashSet<string> RegularSuffixes = ["d", "n", "s", "g", "r", "l", "msn", "h"];
-
-	/// <summary>Names Windows (" - Copy", " - Copy (2)", " (2)") and macOS (" copy", " copy 2") give copies.</summary>
-	[GeneratedRegex(@" - copy( \(\d+\))?$| copy( \d+)?$| \(\d+\)$", RegexOptions.IgnoreCase)]
-	private static partial Regex CopyNameRegex();
 
 	/// <summary>Checks a texture whose header was read successfully.</summary>
 	/// <param name="dds">The texture, with its header read.</param>
@@ -364,11 +359,6 @@ public static partial class TextureChecker
 			issues.Add(new TextureIssue(ProblemType.TextureName, Warning,
 				"This file name has [warning]a space before its extension[/warning].",
 				ReportSolution + " If the mod doesn't reference it using the same typo, it will not work in-game."));
-
-		if (CopyNameRegex().IsMatch(stem))
-			issues.Add(new TextureIssue(ProblemType.TextureCopy, Warning,
-				"This looks like [warning]an accidental copy[/warning] of another file.",
-				ReportSolution + " It might be a junk file or mistake."));
 
 		if (stem.Length > 1 && stem[0] == '_' && (RegularSuffixes.Contains(stem[1..].ToLowerInvariant()) ||
 		                                          stem[1..].Equals("e", StringComparison.OrdinalIgnoreCase)))
