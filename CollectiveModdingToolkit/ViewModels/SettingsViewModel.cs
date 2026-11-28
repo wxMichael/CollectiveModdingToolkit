@@ -18,6 +18,7 @@
  *
  */
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CollectiveModdingToolkit.Models;
@@ -42,7 +43,8 @@ public sealed class ProblemToggle(ProblemType type)
 /// <summary>A checkbox for one junk file name or extension.</summary>
 public sealed class JunkToggle(string pattern)
 {
-	public string Header { get; } = pattern;
+	// A single underscore in a header is an access key marker and gets hidden, so double it.
+	public string Header { get; } = pattern.Replace("_", "__", StringComparison.Ordinal);
 
 	public bool IsEnabled
 	{
