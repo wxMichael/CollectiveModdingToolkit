@@ -18,15 +18,33 @@ Conventions:
 
 ## [Unreleased]
 
+## [4.0] - 2026-11-29
+
 ### Added
 
 - Scanner: Material Issues option in scan settings.
-- Scanner: Modding Best Practices: Report when a normal map's red and green channels look swapped. This can happen when editing a legacy ATI2 texture.
+- Scanner: Report when a material uses Alpha Blending but isn't flagged as Decal. Thanks to DoubleYou and Glitchfinder for the info!
+- Scanner: Modding Best Practices: Report when a normal map's red and green channels look swapped. This can happen when editing a legacy ATI2 texture. Thanks to Alundra for sharing this info!
 - Scanner: View Texture button for DDS problems.
+- Scanner: More granular scan options in the Settings tab.
+- Scanner: Detect BC1 textures that use punch-through alpha.
+- Scanner: Accidental copies (e.g. "file - Copy.nif") are now detected for every file type, not only textures.
 
 ### Changed
 
+- Scanner: Moved tab up; after Overview.
+- Scanner: Scan options moved to the Settings tab.
+- Scanner: Empty files and accidental copies are reported under Junk Files. The Empty Files option was removed.
+- Scanner: Modding Best Practices only report on textures and materials when Texture Issues or Material Issues is
+  also enabled, and Material Issues alone reports only errors.
+- Scanner: Empty materials are reported as empty files instead of a separate Empty Material problem.
+- Scanner: Texture and Material problems are grouped by their specific kind.
 - Scanner: Material checks no longer repeat texture format problems the texture check already reports.
+
+### Fixed
+
+- Scanner: Skip archived files overridden by a later file
+- Scanner: Skip F4SE script name checks on Fallout4 - Misc.ba2
 
 ## [3.1] - 2026-11-23
 
@@ -128,6 +146,7 @@ Conventions:
 
 - Modules tab placeholder. It will return when functional.
 
+[4.0]: https://github.com/wxMichael/CollectiveModdingToolkit/releases/tag/v4.0
 [3.1]: https://github.com/wxMichael/CollectiveModdingToolkit/releases/tag/v3.1
 [3.0]: https://github.com/wxMichael/CollectiveModdingToolkit/releases/tag/v3.0
 [2.1]: https://github.com/wxMichael/CollectiveModdingToolkit/releases/tag/v2.1
