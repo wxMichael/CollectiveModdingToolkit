@@ -229,9 +229,8 @@ public static class Scanner
 		var archivesEnabled = new HashSet<string>(game.ArchivesEnabled, StringComparer.OrdinalIgnoreCase);
 		var readArchives = options.ReadArchives &&
 		                   (options.WrongFormat || options.JunkFiles || options.ProblemOverrides ||
-		                    options.TextureIssues || options.EmptyFiles || options.MaterialIssues ||
-		                    options.BestPractices);
-		if (options.MaterialIssues || options.BestPractices)
+		                    options.TextureIssues || options.EmptyFiles || options.MaterialIssues);
+		if (options.MaterialIssues)
 			context.Textures = TextureLookup.Build(game, files, e => GetSourcePath(manager, e),
 				TextureCoverageFor(options), name => ArchiveTextureCoverage(game, options, readArchives, name),
 				text => progress?.Report(new Progress(text, 1)), token);
@@ -281,7 +280,7 @@ public static class Scanner
 	/// <summary>Which of a texture's format problems the scan reports on the texture. See <see cref="TextureCoverage" />.</summary>
 	private static TextureCoverage TextureCoverageFor(ScanOptions options) =>
 		(options.TextureIssues ? TextureCoverage.Errors : TextureCoverage.None) |
-		(options.BestPractices ? TextureCoverage.Suggestions : TextureCoverage.None);
+		(options.TextureIssues && options.BestPractices ? TextureCoverage.Suggestions : TextureCoverage.None);
 
 	/// <summary>
 	///     Like <see cref="TextureCoverageFor" /> for a texture inside an archive, which is only checked if its archive is
@@ -363,7 +362,7 @@ public static class Scanner
 				"This file is [bad]empty (0 bytes)[/bad].",
 				null, EmptyFileSolution, inner);
 
-			if ((options.TextureIssues || options.BestPractices) &&
+			if (options.TextureIssues &&
 			    fileName.EndsWith(".dds", StringComparison.OrdinalIgnoreCase))
 				foreach (var issue in TextureChecker.CheckName(relative))
 					if (IsTextureIssueEnabled(options, issue))
@@ -454,7 +453,7 @@ public static class Scanner
 		var ext = fileName[(dot + 1)..].ToLowerInvariant();
 		var stem = fileName[..dot];
 
-		if ((options.TextureIssues || options.BestPractices) && ext == "dds")
+		if (options.TextureIssues && ext == "dds")
 		{
 			if (inner != null)
 				CheckArchivedTexture(c, entry, inner);
@@ -462,7 +461,7 @@ public static class Scanner
 				CheckTexture(problems, game, manager, entry, options);
 		}
 
-		if ((options.MaterialIssues || options.BestPractices) && root == "materials" &&
+		if (options.MaterialIssues && root == "materials" &&
 		    ext is "bgsm" or "bgem" or "json")
 			CheckMaterial(c, entry, relative, inner, exists);
 
@@ -628,7 +627,7 @@ public static class Scanner
 
 		// Suggestions (Low) belong to Best Practices; everything else to Material Issues.
 		foreach (var issue in MaterialChecker.Check(relative, data, c.Textures, exists))
-			if (issue.Severity == Severity.Low ? c.Options.BestPractices : c.Options.MaterialIssues)
+			if (issue.Severity != Severity.Low || c.Options.BestPractices)
 				AddFileProblem(c.Problems, c.Game, c.Manager, entry, issue.Type, issue.Severity, issue.Summary, null,
 					issue.Solution, inner);
 	}
@@ -759,9 +758,9 @@ public static class Scanner
 			}
 		};
 
-	/// <summary>Suggestions (Low) belong to Best Practices; everything else to Texture Issues.</summary>
+	/// <summary>Texture Issues gates all texture findings; Best Practices additionally enables suggestions (Low).</summary>
 	private static bool IsTextureIssueEnabled(ScanOptions options, TextureIssue issue) =>
-		issue.Severity == Severity.Low ? options.BestPractices : options.TextureIssues;
+		options.TextureIssues && (issue.Severity != Severity.Low || options.BestPractices);
 
 	/// <summary>
 	///     Reports a loose precombined or AnimTextData folder under Meshes, once. True if the file is inside one and
