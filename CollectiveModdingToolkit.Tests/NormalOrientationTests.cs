@@ -25,8 +25,8 @@ public class NormalOrientationTests
 			// Slopes of h = 10 sin(0.07x) + 2 sin(0.03y) + 3 sin(0.09x + 0.08y). Mostly horizontal ridges, so red and
 			// green differ a lot, plus a diagonal term, which is what tells a flipped green channel apart.
 			var u = 0.09 * x + 0.08 * y;
-			double p = flat ? 0 : 10 * 0.07 * Math.Cos(0.07 * x) + 3 * 0.09 * Math.Cos(u);
-			double q = flat ? 0 : 2 * 0.03 * Math.Cos(0.03 * y) + 3 * 0.08 * Math.Cos(u);
+			var p = flat ? 0 : 10 * 0.07 * Math.Cos(0.07 * x) + 3 * 0.09 * Math.Cos(u);
+			var q = flat ? 0 : 2 * 0.03 * Math.Cos(0.03 * y) + 3 * 0.08 * Math.Cos(u);
 			var length = Math.Sqrt(p * p + q * q + 1);
 			red[y * Size + x] = (byte)Math.Round((-p / length * 0.5 + 0.5) * 255);
 			green[y * Size + x] = (byte)Math.Round((-q / length * 0.5 + 0.5) * 255);
@@ -160,5 +160,25 @@ public class NormalOrientationTests
 			TextureSlotRules.EvaluateByName(@"textures\a\x_n.dds", bc1));
 		Assert.Empty(TextureSlotRules.EvaluateByName(@"textures\a\x_d.dds", bc1));
 		Assert.Empty(TextureSlotRules.EvaluateByName(@"textures\a\x_n.dds", bc1 with { IsCubemap = true }));
+	}
+
+	[Fact]
+	public void Bc1WithPunchThroughAlphaCountsAsHavingAlpha()
+	{
+		// 3-color mode (c0 <= c1) with index 3 used is transparent; 4-color mode (c0 > c1) never is.
+		byte[] transparent = [0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF];
+		byte[] opaque = [0xFF, 0xFF, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF];
+		byte[] threeColorNoIndex3 = [0x00, 0x00, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00];
+		Assert.True(DDS.Bc1HasTransparency(transparent));
+		Assert.False(DDS.Bc1HasTransparency(opaque));
+		Assert.False(DDS.Bc1HasTransparency(threeColorNoIndex3));
+
+		TextureFacts alpha = new(TextureFormatClass.Bc1, false, true);
+		Assert.True(alpha.HasAlpha);
+		Assert.Contains(new TextureProblem(TextureProblemKind.UnneededAlpha, "BC1"),
+			TextureSlotRules.EvaluateByName(@"textures\a\x_n.dds", alpha));
+		Assert.DoesNotContain(TextureProblemKind.MissingAlpha,
+			TextureSlotRules.Evaluate(TextureSlotKind.Diffuse, @"textures\a\x_d.dds", alpha, true)
+				.ConvertAll(p => p.Kind));
 	}
 }

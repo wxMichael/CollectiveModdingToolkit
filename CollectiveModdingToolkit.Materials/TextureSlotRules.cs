@@ -45,10 +45,16 @@ public enum TextureFormatClass
 }
 
 /// <summary>What a material needs to know about the texture in one of its slots.</summary>
-public readonly record struct TextureFacts(TextureFormatClass Format, bool IsCubemap)
+/// <param name="Format">The kind of pixel data.</param>
+/// <param name="IsCubemap">Whether the texture is a cubemap.</param>
+/// <param name="Bc1Alpha">
+///     For BC1, whether any block uses its 1-bit transparency mode (punch-through alpha). Null if the pixels
+///     couldn't be read. Meaningless for other formats.
+/// </param>
+public readonly record struct TextureFacts(TextureFormatClass Format, bool IsCubemap, bool? Bc1Alpha = null)
 {
 	public bool HasAlpha => Format is TextureFormatClass.Bc2 or TextureFormatClass.Bc3 or TextureFormatClass.Bc7
-		or TextureFormatClass.Rgba;
+		or TextureFormatClass.Rgba || (Format == TextureFormatClass.Bc1 && Bc1Alpha == true);
 
 	public string FormatName => Format switch
 	{
@@ -180,7 +186,7 @@ public static class TextureSlotRules
 				if (texture.Format is TextureFormatClass.Bc4 or TextureFormatClass.Bc5 or TextureFormatClass.Bc6H
 				    or TextureFormatClass.SingleChannel)
 					problems.Add(new TextureProblem(TextureProblemKind.WrongFormat, texture.FormatName));
-				else if (slot == TextureSlotKind.Diffuse && materialUsesAlpha &&
+				else if (slot == TextureSlotKind.Diffuse && materialUsesAlpha && !texture.HasAlpha &&
 				         texture.Format is TextureFormatClass.Bc1 or TextureFormatClass.Rgb)
 					problems.Add(new TextureProblem(TextureProblemKind.MissingAlpha, texture.FormatName));
 

@@ -190,6 +190,45 @@ public class DDS(string name, string pathFull, FileOrigin? origin) : FileBase(na
 		}
 	}
 
+	/// <summary>
+	///     What a material needs to know about this texture, including whether a BC1 texture has punch-through alpha.
+	/// </summary>
+	/// <param name="readData">
+	///     Reads bytes of the pixel data, given an offset from its start and a length. Null if it can't be read.
+	/// </param>
+	internal TextureFacts ReadFacts(Func<long, int, byte[]?>? readData)
+	{
+		var facts = Facts;
+		if (facts.Format != TextureFormatClass.Bc1 || readData == null || IsCubemap || IsVolume ||
+		    Width == 0 || Height == 0 || Width > 8192 || Height > 8192)
+			return facts;
+
+		// The first mip is stored first.
+		var size = (int)(Math.Max(1, (Width + 3) / 4) * Math.Max(1, (Height + 3) / 4) * 8);
+		return readData(0, size) is { } blocks ? facts with { Bc1Alpha = Bc1HasTransparency(blocks) } : facts;
+	}
+
+	/// <summary>
+	///     Whether any BC1 block is in its 3-color mode (first endpoint not greater than the second) and uses index 3,
+	///     which is transparent black.
+	/// </summary>
+	internal static bool Bc1HasTransparency(ReadOnlySpan<byte> blocks)
+	{
+		for (var i = 0; i + 8 <= blocks.Length; i += 8)
+		{
+			if ((blocks[i] | (blocks[i + 1] << 8)) > (blocks[i + 2] | (blocks[i + 3] << 8))) continue;
+
+			// Two bits per pixel; index 3 is a pair of set bits.
+			for (var row = 4; row < 8; row++)
+			{
+				var b = blocks[i + row];
+				if ((b & 3) == 3 || ((b >> 2) & 3) == 3 || ((b >> 4) & 3) == 3 || b >> 6 == 3) return true;
+			}
+		}
+
+		return false;
+	}
+
 	internal void ReadHeader()
 	{
 		ResetFields();
