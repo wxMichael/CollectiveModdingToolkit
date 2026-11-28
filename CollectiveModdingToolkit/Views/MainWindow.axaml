@@ -61,6 +61,9 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 			<TabItem Header="Overview">
 				<v:TabOverview Classes="TabPage" DataContext="{Binding Overview}" />
 			</TabItem>
+			<TabItem Header="Scanner">
+				<v:TabScanner Classes="TabPage" DataContext="{Binding Scanner}" />
+			</TabItem>
 			<TabItem Header="F4SE">
 				<v:TabF4SE Classes="TabPage" DataContext="{Binding F4SE}" />
 			</TabItem>
@@ -73,9 +76,6 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 			<!-- <TabItem Header="Modules">
 				<v:TabModules Classes="TabPage" />
 			</TabItem> -->
-			<TabItem Header="Scanner">
-				<v:TabScanner Classes="TabPage" DataContext="{Binding Scanner}" />
-			</TabItem>
 			<TabItem Header="Downgrader">
 				<v:TabDowngrader Classes="TabPage" DataContext="{Binding Downgrader}" />
 			</TabItem>
