@@ -47,7 +47,8 @@ public sealed record ScanOptions(
 	bool BaseGame,
 	bool DLC,
 	bool CC,
-	ImmutableHashSet<ProblemType> DisabledProblems)
+	ImmutableHashSet<ProblemType> DisabledProblems,
+	ImmutableHashSet<string> DisabledJunk)
 {
 	/// <summary>True if any option needs the Data folder walked. Overview Issues and Race Subgraphs don't.</summary>
 	public bool NeedsFileWalk =>
@@ -61,15 +62,12 @@ public sealed record ScanOptions(
 			s.ScanOverviewIssues, s.ScanWrongFormat, s.ScanLoosePrevis, s.ScanJunkFiles, s.ScanProblemOverrides,
 			s.ScanRaceSubgraphs, s.ScanTextureIssues,
 			s.ScanMaterialIssues, s.ScanBestPractices, s.ScanReadArchives,
-			s.ScanBaseGame, s.ScanDLC, s.ScanCC, s.ScanDisabledProblems);
+			s.ScanBaseGame, s.ScanDLC, s.ScanCC, s.ScanDisabledProblems,
+			s.ScanDisabledJunk);
 }
 
 public static partial class Scanner
 {
-	/// <summary>Names Windows (" - Copy", " - Copy (2)", " (2)") and macOS (" copy", " copy 2") give copies.</summary>
-	[GeneratedRegex(@" - copy( \(\d+\))?$| copy( \d+)?$| \(\d+\)$", RegexOptions.IgnoreCase)]
-	private static partial Regex CopyNameRegex();
-
 	private const int RaceSubgraphThreshold = 100;
 
 	public const string InfoRaceSubgraphs =
@@ -107,10 +105,11 @@ public static partial class Scanner
 		["vis"] = ["uvd"],
 	};
 
-	private static readonly HashSet<string> JunkFiles =
-		[with(StringComparer.OrdinalIgnoreCase), "thumbs.db", "desktop.ini", ".ds_store"];
+	/// <summary>Exact file names (case-insensitive) reported as junk.</summary>
+	public static readonly ImmutableArray<string> JunkFileNames = ["thumbs.db", "desktop.ini", ".ds_store"];
 
-	private static readonly string[] JunkFileSuffixes = [".tmp", ".bak"];
+	/// <summary>File extensions (case-insensitive) reported as junk.</summary>
+	public static readonly ImmutableArray<string> JunkFileExtensions = [".tmp", ".bak"];
 
 	/// <summary>Formats that are often used by mistake, and what the game expects instead.</summary>
 	private static readonly Dictionary<string, string[]> ProperFormats = new()
@@ -137,6 +136,16 @@ public static partial class Scanner
 		.. Enumerable.Range(1, 9).Select(i => $"fallout4 - textures{i}.ba2"),
 		.. Enumerable.Range(1, 16).Select(i => $"dlcultrahighresolution - textures{i:00}.ba2"),
 	];
+
+	/// <summary>Names Windows (" - Copy", " - Copy (2)", " (2)") and macOS (" copy", " copy 2") give copies.</summary>
+	[GeneratedRegex(@" - copy( \(\d+\))?$| copy( \d+)?$| \(\d+\)$", RegexOptions.IgnoreCase)]
+	private static partial Regex CopyNameRegex();
+
+	private static bool IsJunkFile(ScanOptions options, string fileName) =>
+		JunkFileNames.Any(n => fileName.Equals(n, StringComparison.OrdinalIgnoreCase) &&
+		                       !options.DisabledJunk.Contains(n)) ||
+		JunkFileExtensions.Any(e => fileName.EndsWith(e, StringComparison.OrdinalIgnoreCase) &&
+		                            !options.DisabledJunk.Contains(e));
 
 	private static string SolutionText(SolutionType type)
 	{
@@ -423,9 +432,7 @@ public static partial class Scanner
 				}
 		}
 
-		if (options.JunkFiles && (JunkFiles.Contains(fileName) ||
-		                          JunkFileSuffixes.Any(s =>
-			                          fileName.EndsWith(s, StringComparison.OrdinalIgnoreCase))))
+		if (options.JunkFiles && IsJunkFile(options, fileName))
 		{
 			AddFileProblem(problems, game, manager, entry, ProblemType.JunkFile, Severity.Low,
 				"This is a junk file not used by the game or mod managers.", SolutionType.DeleteOrIgnoreFile,

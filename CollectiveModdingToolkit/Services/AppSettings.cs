@@ -93,6 +93,15 @@ public sealed partial class AppSettings : ObservableObject
 	[ObservableProperty]
 	public partial ImmutableHashSet<ProblemType> ScanDisabledProblems { get; set; } = [];
 
+	/// <summary>Junk file names and extensions the scanner ignores. Saved as "scannerDisabledJunk".</summary>
+	[ObservableProperty]
+	public partial ImmutableHashSet<string> ScanDisabledJunk { get; set; } = [];
+
+	public bool IsJunkEnabled(string pattern) => !ScanDisabledJunk.Contains(pattern);
+
+	public void SetJunkEnabled(string pattern, bool enabled) =>
+		ScanDisabledJunk = enabled ? ScanDisabledJunk.Remove(pattern) : ScanDisabledJunk.Add(pattern);
+
 	public bool IsProblemEnabled(ProblemType type) => !ScanDisabledProblems.Contains(type);
 
 	public void SetProblemEnabled(ProblemType type, bool enabled) =>
@@ -177,6 +186,13 @@ public sealed partial class AppSettings : ObservableObject
 					if (TryReadBool(root, "scannerCC", out var scanCC))
 						settings.ScanCC = scanCC;
 
+					if (root.TryGetProperty("scannerDisabledJunk", out var disabledJunk) &&
+					    disabledJunk.ValueKind == JsonValueKind.Array)
+						settings.ScanDisabledJunk = disabledJunk.EnumerateArray()
+							.Where(e => e.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(e.GetString()))
+							.Select(e => e.GetString()!)
+							.ToImmutableHashSet();
+
 					if (root.TryGetProperty("scannerDisabledProblems", out var disabled) &&
 					    disabled.ValueKind == JsonValueKind.Array)
 						settings.ScanDisabledProblems = disabled.EnumerateArray()
@@ -246,6 +262,11 @@ public sealed partial class AppSettings : ObservableObject
 				writer.WriteStartArray("scannerDisabledProblems");
 				foreach (var type in ScanDisabledProblems.OrderBy(t => t.ToString(), StringComparer.Ordinal))
 					writer.WriteStringValue(type.ToString());
+
+				writer.WriteEndArray();
+				writer.WriteStartArray("scannerDisabledJunk");
+				foreach (var pattern in ScanDisabledJunk.OrderBy(p => p, StringComparer.Ordinal))
+					writer.WriteStringValue(pattern);
 
 				writer.WriteEndArray();
 				writer.WriteEndObject();

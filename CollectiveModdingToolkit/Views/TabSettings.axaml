@@ -263,12 +263,51 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 					<TextBlock Classes="Small"
 					           Margin="0,6,0,0"
-					           Text="All files: Kinds of problem to report" />
+					           Text="File names considered junk" />
+
+					<ItemsControl ItemsSource="{Binding JunkNames}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<StackPanel Spacing="4" />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:JunkToggle">
+								<ctrl:SettingOption Header="{Binding Header}"
+								                    IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+
+					<TextBlock Classes="Small"
+					           Margin="0,6,0,0"
+					           Text="File extensions considered junk" />
+
+					<ItemsControl ItemsSource="{Binding JunkExtensions}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<StackPanel Spacing="4" />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:JunkToggle">
+								<ctrl:SettingOption Header="{Binding Header}"
+								                    IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+
+					<TextBlock Classes="Small"
+					           Margin="0,6,0,0"
+					           Text="Kinds of problem to report" />
 
 					<TextBlock Classes="Small"
 					           TextWrapping="Wrap"
-					           Foreground="{DynamicResource NeutralBrushBright}"
-					           Text="These are sometimes functional so investigation is needed before action. Examples: A 0-byte empty file used to disable something; a file named like a copy but used as-is." />
+					           Foreground="{DynamicResource NeutralBrushBright}">
+						These are sometimes functional so investigation is needed before action.
+						<LineBreak />
+						Examples: A 0-byte empty file used to disable something; a file named like a copy but used as-is.
+					</TextBlock>
 
 					<ItemsControl ItemsSource="{Binding FileProblems}">
 						<ItemsControl.ItemsPanel>

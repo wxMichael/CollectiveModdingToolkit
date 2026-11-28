@@ -39,6 +39,18 @@ public sealed class ProblemToggle(ProblemType type)
 	}
 }
 
+/// <summary>A checkbox for one junk file name or extension.</summary>
+public sealed class JunkToggle(string pattern)
+{
+	public string Header { get; } = pattern;
+
+	public bool IsEnabled
+	{
+		get => AppSettings.Current.IsJunkEnabled(pattern);
+		set => AppSettings.Current.SetJunkEnabled(pattern, value);
+	}
+}
+
 public sealed partial class SettingsViewModel(IShellService shell, UpdateViewModel update) : ViewModelBase
 {
 	public const int ScannerSection = 1;
@@ -66,6 +78,14 @@ public sealed partial class SettingsViewModel(IShellService shell, UpdateViewMod
 	/// <summary>Kinds of problem reported on any file, which no other scan option covers.</summary>
 	public IReadOnlyList<ProblemToggle> FileProblems { get; } = Toggles(
 		ProblemType.EmptyFile, ProblemType.FileCopy);
+
+	/// <summary>File names reported as junk.</summary>
+	public IReadOnlyList<JunkToggle> JunkNames { get; } =
+		Scanner.JunkFileNames.Select(n => new JunkToggle(n)).ToList();
+
+	/// <summary>File extensions reported as junk.</summary>
+	public IReadOnlyList<JunkToggle> JunkExtensions { get; } =
+		Scanner.JunkFileExtensions.Select(e => new JunkToggle(e)).ToList();
 
 	/// <summary>Kinds of problem reported on a material or how it uses textures.</summary>
 	public IReadOnlyList<ProblemToggle> MaterialProblems { get; } = Toggles(
