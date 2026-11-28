@@ -47,7 +47,11 @@ public interface ITextureLookup
 	bool Exists(string path);
 
 	/// <summary>The texture's format. Null if it couldn't be read.</summary>
-	TextureFacts? GetFacts(string path);
+	/// <param name="path">The path relative to Data.</param>
+	/// <param name="needsAlpha">
+	///     Whether the caller needs to know if a BC1 texture has alpha, which means reading its pixels.
+	/// </param>
+	TextureFacts? GetFacts(string path, bool needsAlpha);
 
 	/// <summary>
 	///     Which texture format problems the scan reports on the texture itself. Materials leave those out, since
@@ -236,7 +240,11 @@ public static class MaterialChecker
 					$"{label}: [bad]texture not found[/bad] in Data, your mods, or any loaded archive."));
 
 			// Tested in-game; wrong formats, slots, and cubemaps look odd but never crash or go invisible.
-			var facts = exists ? textures.GetFacts(path) : null;
+			var facts = exists
+				? textures.GetFacts(path,
+					TextureSlotRules.AlphaMatters(slot, path, material.UsesAlpha) ||
+					TextureSlotRules.AlphaMattersByName(path))
+				: null;
 			var coverage = exists ? textures.GetCoverage(path) : TextureCoverage.None;
 			var byName = facts is { } known ? TextureSlotRules.EvaluateByName(path, known) : [];
 			foreach (var problem in TextureSlotRules.Evaluate(slot, path, facts, material.UsesAlpha))

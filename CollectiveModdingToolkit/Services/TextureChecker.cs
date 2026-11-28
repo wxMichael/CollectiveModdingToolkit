@@ -106,7 +106,7 @@ public static partial class TextureChecker
 		CheckCubemap(issues, dds, relative, suffix);
 		CheckDimensions(issues, dds);
 		CheckMips(issues, dds);
-		CheckFormat(issues, dds, relative, suffix);
+		CheckFormat(issues, dds, relative, suffix, readData);
 		CheckSize(issues, dds, fileLength);
 		CheckNormalOrientation(issues, dds, suffix, readData);
 		CheckName(issues, relative, stem);
@@ -227,7 +227,8 @@ public static partial class TextureChecker
 		_ => "isn't the format vanilla files use for this slot",
 	};
 
-	private static void CheckFormat(List<TextureIssue> issues, DDS dds, string relative, string suffix)
+	private static void CheckFormat(List<TextureIssue> issues, DDS dds, string relative, string suffix,
+		Func<long, int, byte[]?>? readData)
 	{
 		// TODO: Verify these work in-game
 		if (dds.IsVolume || (dds.ArraySize > 1 && !dds.IsCubemap))
@@ -240,7 +241,8 @@ public static partial class TextureChecker
 			    { Slot: not TextureSlotKind.Environment } role)
 			return;
 
-		foreach (var problem in TextureSlotRules.EvaluateByName(relative, dds.Facts))
+		foreach (var problem in TextureSlotRules.EvaluateByName(relative,
+			         dds.ReadFacts(TextureSlotRules.AlphaMattersByName(relative) ? readData : null)))
 		{
 			// WrongFormat breaks the texture; the others are suggestions (Best Practices).
 			var (summary, severity, type) = problem.Kind switch

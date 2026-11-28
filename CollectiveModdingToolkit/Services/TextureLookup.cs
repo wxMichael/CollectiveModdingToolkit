@@ -35,6 +35,8 @@ namespace CollectiveModdingToolkit.Services;
 /// </summary>
 internal sealed class TextureLookup : ITextureLookup
 {
+	private readonly HashSet<string> _alphaRead = new(StringComparer.OrdinalIgnoreCase);
+
 	private readonly Dictionary<string, (string Archive, Ba2Entry Entry, TextureCoverage Coverage)> _archived =
 		new(StringComparer.OrdinalIgnoreCase);
 
@@ -57,12 +59,16 @@ internal sealed class TextureLookup : ITextureLookup
 
 	public bool Exists(string path) => _loose.ContainsKey(path) || _archived.ContainsKey(path);
 
-	public TextureFacts? GetFacts(string path)
+	public TextureFacts? GetFacts(string path, bool needsAlpha)
 	{
-		if (_facts.TryGetValue(path, out var cached)) return cached;
+		if (_facts.TryGetValue(path, out var cached) &&
+		    (!needsAlpha || _alphaRead.Contains(path) || cached is not { Format: TextureFormatClass.Bc1 }))
+			return cached;
 
-		var facts = Read(path);
+		// Pixels are only read for BC1 textures whose alpha matters, once.
+		var facts = Read(path, needsAlpha);
 		_facts[path] = facts;
+		if (needsAlpha) _alphaRead.Add(path);
 		return facts;
 	}
 
@@ -110,7 +116,7 @@ internal sealed class TextureLookup : ITextureLookup
 		return lookup;
 	}
 
-	private TextureFacts? Read(string path)
+	private TextureFacts? Read(string path, bool needsAlpha)
 	{
 		try
 		{
@@ -120,7 +126,9 @@ internal sealed class TextureLookup : ITextureLookup
 				var real = _sourcePath(loose);
 				DDS dds = new(Path.GetFileName(real), real, null);
 				dds.ReadHeader();
-				return dds.IsReadable == true ? dds.Facts : null;
+				return dds.IsReadable == true
+					? dds.ReadFacts(needsAlpha ? ReadLoose(real, dds.DataOffset) : null)
+					: null;
 			}
 
 			if (!_archived.TryGetValue(path, out var archived)) return null;
@@ -130,11 +138,42 @@ internal sealed class TextureLookup : ITextureLookup
 			header.ReadHeader(texture.IsTexture
 				? Ba2Reader.BuildDdsHeader(texture)
 				: Ba2Reader.ReadStart(archived.Archive, texture, 148));
-			return header.IsReadable == true ? header.Facts : null;
+			if (header.IsReadable != true) return null;
+
+			var dataOffset = texture.IsTexture ? 0 : header.DataOffset;
+			return header.ReadFacts(needsAlpha
+				? (offset, count) =>
+				{
+					try
+					{
+						return Ba2Reader.ReadRange(archived.Archive, texture, dataOffset + offset, count);
+					}
+					catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+					{
+						return null;
+					}
+				}
+				: null);
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
 		{
 			return null;
 		}
 	}
+
+	private static Func<long, int, byte[]?> ReadLoose(string path, int dataOffset) => (offset, count) =>
+	{
+		try
+		{
+			using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
+				4096);
+			stream.Seek(dataOffset + offset, SeekOrigin.Begin);
+			var buffer = new byte[count];
+			return stream.ReadAtLeast(buffer, count, false) == count ? buffer : null;
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			return null;
+		}
+	};
 }

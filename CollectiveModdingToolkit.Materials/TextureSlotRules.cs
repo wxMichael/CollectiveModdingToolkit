@@ -211,9 +211,28 @@ public static class TextureSlotRules
 		return Evaluate(role.Slot, path, facts, false);
 	}
 
+	/// <summary>
+	///     Whether a texture's alpha channel changes what <see cref="Evaluate" /> reports for it: a diffuse map that
+	///     needs alpha, or a normal or specular map that shouldn't have any. BC1 only has alpha if its pixels say so,
+	///     so this says when they're worth reading.
+	/// </summary>
+	public static bool AlphaMatters(TextureSlotKind slot, string path, bool materialUsesAlpha) => slot switch
+	{
+		TextureSlotKind.Diffuse => materialUsesAlpha,
+		TextureSlotKind.Normal or TextureSlotKind.Wrinkles => SuffixOf(path) != "msn",
+		TextureSlotKind.SmoothSpec or TextureSlotKind.Specular => true,
+		_ => false,
+	};
+
+	/// <summary>Whether alpha matters to <see cref="EvaluateByName" />, which treats the texture as its suffix implies.</summary>
+	public static bool AlphaMattersByName(string path) =>
+		RoleOfSuffix(SuffixOf(path)) is { Slot: not TextureSlotKind.Environment } role &&
+		AlphaMatters(role.Slot, path, false);
+
 	/// <summary>Whether a problem is about the texture's format, which is true of the file however it's used.</summary>
 	public static bool IsFormatProblem(TextureProblemKind kind) =>
-		kind is TextureProblemKind.WrongFormat or TextureProblemKind.NonStandardFormat or TextureProblemKind.UnneededAlpha;
+		kind is TextureProblemKind.WrongFormat or TextureProblemKind.NonStandardFormat
+			or TextureProblemKind.UnneededAlpha;
 
 	/// <summary>Slots whose textures are expected to be named for their purpose.</summary>
 	private static bool IsStrictSlot(TextureSlotKind slot) =>
