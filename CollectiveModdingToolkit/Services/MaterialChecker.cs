@@ -98,7 +98,7 @@ public static class MaterialChecker
 			var wrongExtension = !wrongContent && ext == ".json";
 			if (wrongContent || wrongExtension)
 			{
-				issues.Add(new MaterialIssue(ProblemType.InvalidMaterial, Warning,
+				issues.Add(new MaterialIssue(ProblemType.MaterialLeftover, Warning,
 					"This file isn't a usable material, but a [accent]proper material with the same name[/accent] exists next to it. It's most likely an [warning]unused leftover[/warning] from development.",
 					"[accent]Tell the mod author[/accent] they can remove it. It's harmless unless something points to this file."));
 				return issues;
@@ -108,11 +108,11 @@ public static class MaterialChecker
 		switch (header.Format)
 		{
 			case MaterialFormat.Empty:
-				issues.Add(new MaterialIssue(ProblemType.InvalidMaterial, Error,
+				issues.Add(new MaterialIssue(ProblemType.MaterialEmpty, Error,
 					"This material is [bad]empty (0 bytes)[/bad].", ReportSolution));
 				return issues;
 			case MaterialFormat.Unknown:
-				issues.Add(new MaterialIssue(ProblemType.InvalidMaterial, Error,
+				issues.Add(new MaterialIssue(ProblemType.MaterialNotMaterial, Error,
 					"This file is [bad]not a material[/bad]. It doesn't have a [b]BGSM[/b]/[b]BGEM[/b] header and isn't JSON.",
 					ReportSolution));
 				return issues;
@@ -163,13 +163,13 @@ public static class MaterialChecker
 
 	// Tested in-game; whatever the extension (.bgsm or .json), JSON text makes the mesh invisible or crashes the game.
 	private static MaterialIssue JsonIssue(string ext) =>
-		new(ProblemType.InvalidMaterial, Error,
+		new(ProblemType.MaterialJson, Error,
 			$"This [b]{ext}[/b] file contains [accent]JSON text[/accent] instead of the binary material format. Fallout 4 [bad]can't load it[/bad]. The mesh will be invisible or the game may crash.",
 			"[accent]Open it in the Materials tab and save it[/accent] to convert it to a binary material. The file extension doesn't matter; the game reads the material from its contents, not its name.");
 
 	// Tested in-game; version 3 makes the mesh invisible, and versions 10 and 20 crash the game.
 	private static MaterialIssue WrongVersionIssue(uint? version) =>
-		new(ProblemType.InvalidMaterial, Error,
+		new(ProblemType.MaterialWrongVersion, Error,
 			$"This material is [bad]version {version}[/bad], which is for [accent]Fallout 76 (or a newer game)[/accent]. Fallout 4 only supports versions up to [accent]{MaterialFile.MaxFallout4Version}[/accent], and will show an invisible mesh or crash.",
 			"[accent]Convert it[/accent] to Fallout 4's format in the Materials tab, or [accent]report it[/accent] to the mod author.");
 
@@ -181,7 +181,7 @@ public static class MaterialChecker
 		{
 			case ".bgsm" when kind != MaterialKind.Bgsm:
 			case ".bgem" when kind != MaterialKind.Bgem:
-				issues.Add(new MaterialIssue(ProblemType.InvalidMaterial, Error,
+				issues.Add(new MaterialIssue(ProblemType.MaterialWrongExtension, Error,
 					$"This file has a [bad]{ext}[/bad] extension but contains a [accent]{actual}[/accent]. The game picks how to read a material from its extension, so the mesh will be invisible or render incorrectly.",
 					$"[accent]Rename[/accent] it to [b]{correct}[/b] and make sure whatever uses it points to the new name."));
 				break;
@@ -190,10 +190,10 @@ public static class MaterialChecker
 				// so the game seems to treat everything that isn't .bgem as a BGSM. A BGEM named .json is untested but
 				// would be read the wrong way round.
 				issues.Add(kind == MaterialKind.Bgsm
-					? new MaterialIssue(ProblemType.InvalidMaterial, Warning,
+					? new MaterialIssue(ProblemType.MaterialWrongExtension, Warning,
 						$"This file is named [warning].json[/warning] but contains a binary [accent]{actual}[/accent]. The game reads it anyway, but it's the wrong name.",
 						$"[accent]Rename[/accent] it to [b]{correct}[/b] and make sure whatever uses it points to the new name.")
-					: new MaterialIssue(ProblemType.InvalidMaterial, Error,
+					: new MaterialIssue(ProblemType.MaterialWrongExtension, Error,
 						$"This file is named [bad].json[/bad] but contains a binary [accent]{actual}[/accent], which the game won't read correctly under that name.",
 						$"[accent]Rename[/accent] it to [b]{correct}[/b] and make sure whatever uses it points to the new name."));
 				break;
@@ -202,7 +202,7 @@ public static class MaterialChecker
 
 	private static void CheckTextures(List<MaterialIssue> issues, MaterialFile material, ITextureLookup textures)
 	{
-		List<(Severity Severity, string Line, bool ExtensionOnly)> lines = [];
+		List<(Severity Severity, ProblemType Type, string Line)> lines = [];
 		foreach (var (field, slot, raw) in material.TextureSlots)
 		{
 			if (string.IsNullOrWhiteSpace(raw)) continue;
@@ -216,17 +216,15 @@ public static class MaterialChecker
 					// Tested in-game; the texture isn't found even when the .dds exists.
 					var withExtension = path + ".dds";
 					var found = textures.Exists(withExtension);
-					lines.Add((Error, found
-							? $"{label}: [bad]is missing its .dds extension[/bad]. The game won't find it, though [accent]{withExtension[9..]}[/accent] exists."
-							: $"{label}: [bad]is missing its .dds extension[/bad], so the game won't find it. No matching .dds file was found either.",
-						found));
+					lines.Add((Error, ProblemType.MaterialTextureExtension, found
+						? $"{label}: [bad]is missing its .dds extension[/bad]. The game won't find it, though [accent]{withExtension[9..]}[/accent] exists."
+						: $"{label}: [bad]is missing its .dds extension[/bad], so the game won't find it. No matching .dds file was found either."));
 					continue;
 				}
 
 				// Always an error as it's the wrong file type. Tested in-game; a .tga crashes, a .png loads with wrong colors.
-				lines.Add((Error,
-					$"{label}: [bad]isn't a DDS file[/bad]. The game can only load .dds textures, and may crash or show the wrong colors.",
-					false));
+				lines.Add((Error, ProblemType.MaterialTextureNotDds,
+					$"{label}: [bad]isn't a DDS file[/bad]. The game can only load .dds textures, and may crash or show the wrong colors."));
 				continue;
 			}
 
@@ -234,8 +232,8 @@ public static class MaterialChecker
 			if (!exists)
 				// Always an error even where the game copes (a missing normal just looks flat, a missing diffuse is
 				// magenta), a missing file means the author forgot it or used the wrong path.
-				lines.Add((Error, $"{label}: [bad]texture not found[/bad] in Data, your mods, or any loaded archive.",
-					false));
+				lines.Add((Error, ProblemType.MaterialMissingTexture,
+					$"{label}: [bad]texture not found[/bad] in Data, your mods, or any loaded archive."));
 
 			// Tested in-game; wrong formats, slots, and cubemaps look odd but never crash or go invisible.
 			var facts = exists ? textures.GetFacts(path) : null;
@@ -243,12 +241,13 @@ public static class MaterialChecker
 			var byName = facts is { } known ? TextureSlotRules.EvaluateByName(path, known) : [];
 			foreach (var problem in TextureSlotRules.Evaluate(slot, path, facts, material.UsesAlpha))
 				if (!IsReportedOnTexture(problem, byName, coverage))
-					lines.Add((Warning, $"{label}: {Describe(problem, slot)}", false));
+					lines.Add((Warning, SlotProblemType(problem), $"{label}: {Describe(problem, slot)}"));
 		}
 
-		// Errors and warnings are separate results, so the ones that matter aren't buried among suggestions.
-		AddTextureIssue(issues, ProblemType.MaterialTextures, Error, lines);
-		AddTextureIssue(issues, ProblemType.MaterialTextureWarnings, Warning, lines);
+		// One result per kind of problem, so a material with several shows up under each.
+		foreach (var group in lines.GroupBy(l => l.Type))
+			issues.Add(new MaterialIssue(group.Key, group.First().Severity,
+				string.Join('\n', group.Select(l => l.Line)), TextureSolution(group.Key)));
 	}
 
 	/// <summary>
@@ -264,22 +263,29 @@ public static class MaterialChecker
 			: TextureCoverage.Suggestions);
 	}
 
-	private static void AddTextureIssue(List<MaterialIssue> issues, ProblemType type, Severity severity,
-		List<(Severity Severity, string Line, bool ExtensionOnly)> lines)
+	private static ProblemType SlotProblemType(TextureProblem problem) => problem.Kind switch
 	{
-		var all = lines.Where(l => l.Severity == severity).ToList();
-		if (all.Count == 0) return;
+		TextureProblemKind.NotCubemap or TextureProblemKind.UnexpectedCubemap => ProblemType.MaterialCubemap,
+		TextureProblemKind.WrongFormat when problem.Detail is "BC4" or "BC5" or "single-channel" =>
+			ProblemType.MaterialMissingChannel,
+		TextureProblemKind.WrongFormat => ProblemType.MaterialWrongFormat,
+		TextureProblemKind.UnneededAlpha => ProblemType.MaterialUnneededAlpha,
+		TextureProblemKind.MissingAlpha => ProblemType.MaterialMissingAlpha,
+		TextureProblemKind.SuffixMismatch => ProblemType.MaterialSlotMismatch,
+		_ => ProblemType.MaterialNonStandardFormat,
+	};
 
-		var matching = all.Select(l => l.Line).ToList();
-		var extensionOnly = all.All(l => l.ExtensionOnly);
-
-		issues.Add(new MaterialIssue(type, severity, string.Join('\n', matching),
-			type == ProblemType.MaterialTextures
-				? extensionOnly
-					? "[accent]Report it[/accent] to the mod author. The material needs to reference the texture [accent]with its .dds extension[/accent]."
-					: "[accent]Report it[/accent] to the mod author. Check that the texture exists, is in the right slot, and is saved in the right format."
-				: "These work in-game, but [accent]tell the mod author[/accent] if you think the texture is in the wrong slot or the wrong format."));
-	}
+	private static string TextureSolution(ProblemType type) => type switch
+	{
+		ProblemType.MaterialMissingTexture =>
+			"[accent]Report it[/accent] to the mod author. Check that the texture exists and the path is correct.",
+		ProblemType.MaterialTextureExtension =>
+			"[accent]Report it[/accent] to the mod author. The material needs to reference the texture [accent]with its .dds extension[/accent].",
+		ProblemType.MaterialTextureNotDds =>
+			"[accent]Report it[/accent] to the mod author. The texture needs to be converted to [accent]DDS[/accent].",
+		_ =>
+			"These work in-game, but [accent]tell the mod author[/accent] if you think the texture is in the wrong slot or the wrong format.",
+	};
 
 	private static string Describe(TextureProblem problem, TextureSlotKind slot) =>
 		problem.Kind switch
