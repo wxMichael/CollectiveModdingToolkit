@@ -39,6 +39,11 @@
 			<Setter Property="Foreground" Value="{StaticResource Neutral2Brush}" />
 			<Setter Property="Margin" Value="0,6,0,0" />
 		</Style>
+
+		<Style Selector="Button.Colorful /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Foreground" Value="{StaticResource ButtonOutlineColorfulPrimaryForeground}" />
+			<Setter Property="BorderBrush" Value="{StaticResource ButtonOutlineColorfulPrimaryBorderBrush}" />
+		</Style>
 	</Window.Styles>
 
 	<DockPanel>
@@ -51,7 +56,7 @@
 				            Orientation="Horizontal"
 				            Spacing="6">
 					<Button Content="RGB"
-					        Classes="Channel"
+					        Classes="Channel Colorful"
 					        Classes.Active="{Binding IsColorSelected}"
 					        ToolTip.Tip="Red, green and blue together"
 					        Command="{Binding SelectChannelCommand}"
