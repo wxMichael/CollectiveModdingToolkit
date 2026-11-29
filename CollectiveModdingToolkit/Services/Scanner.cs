@@ -147,6 +147,14 @@ public static partial class Scanner
 		JunkFileExtensions.Any(e => fileName.EndsWith(e, StringComparison.OrdinalIgnoreCase) &&
 		                            !options.DisabledJunk.Contains(e));
 
+	/// <summary>The file name without its directory or extension.</summary>
+	private static string Stem(string path)
+	{
+		var name = path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
+		var dot = name.LastIndexOf('.');
+		return dot >= 0 ? name[..dot] : name;
+	}
+
 	private static string SolutionText(SolutionType type)
 	{
 		return type switch
@@ -444,6 +452,9 @@ public static partial class Scanner
 		if (root == "scripts" && dirs.Length == 1 && options.ProblemOverrides)
 			if (F4SEScripts.TryGetHash(game.GameVersion, fileName, out var f4SEScriptCRC))
 			{
+				if (Stem(entry.Relative).Equals("Fallout4 - Misc", StringComparison.OrdinalIgnoreCase))
+					return;
+
 				var mod = GetMod(manager, entry);
 
 				var scriptCRC = GetScriptHash(c, entry, inner);
