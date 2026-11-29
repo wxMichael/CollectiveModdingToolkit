@@ -84,6 +84,14 @@ public static class MaterialChecker
 	/// <summary>The most a material can reasonably be. Real ones are a few hundred bytes.</summary>
 	public const int MaxSize = 1 << 20;
 
+	/// <summary>The slots worth looking for next to a diffuse texture, with the file name suffix each uses.</summary>
+	private static readonly (string Suffix, string Name, TextureSlotKind[] Kinds)[] Companions =
+	[
+		("n", "normal", [TextureSlotKind.Normal]),
+		("s", "specular", [TextureSlotKind.SmoothSpec, TextureSlotKind.Specular]),
+		("g", "glow", [TextureSlotKind.Glow]),
+	];
+
 	/// <param name="relative">The material's path inside Data, e.g. "Materials\Foo\Bar.bgsm".</param>
 	/// <param name="data">The whole file.</param>
 	/// <param name="textures">Where to find the textures it names.</param>
@@ -269,10 +277,44 @@ public static class MaterialChecker
 					lines.Add((Warning, SlotProblemType(problem), $"{label}: {Describe(problem, slot)}"));
 		}
 
+		CheckUnusedCompanions(lines, material, textures);
+
 		// One result per kind of problem, so a material with several shows up under each.
 		foreach (var group in lines.GroupBy(l => l.Type))
 			issues.Add(new MaterialIssue(group.Key, group.First().Severity,
 				string.Join('\n', group.Select(l => l.Line)), TextureSolution(group.Key)));
+	}
+
+	/// <summary>
+	///     Where the diffuse has a normal, specular, or glow texture beside it that the material doesn't use, suggests
+	///     assigning it. Textures are found by swapping the diffuse's suffix (or adding one if it has none).
+	/// </summary>
+	private static void CheckUnusedCompanions(List<(Severity Severity, ProblemType Type, string Line)> lines,
+		MaterialFile material, ITextureLookup textures)
+	{
+		var slots = material.TextureSlots.ToList();
+		var diffuse =
+			slots.FirstOrDefault(s => s.Slot == TextureSlotKind.Diffuse && !string.IsNullOrWhiteSpace(s.Path));
+		if (diffuse.Path is null) return;
+
+		var path = NormalizeTexturePath(diffuse.Path);
+		if (!path.EndsWith(".dds", StringComparison.OrdinalIgnoreCase)) return;
+
+		var stem = path[..^4];
+		if (stem.EndsWith("_d", StringComparison.OrdinalIgnoreCase)) stem = stem[..^2];
+
+		foreach (var (suffix, name, kinds) in Companions)
+		{
+			// Skip slots this version of material doesn't have, or that are already set.
+			var applicable = slots.Where(s => kinds.Contains(s.Slot)).ToList();
+			if (applicable.Count == 0 || applicable.Any(s => !string.IsNullOrWhiteSpace(s.Path))) continue;
+
+			var candidate = $"{stem}_{suffix}.dds";
+			if (!textures.Exists(candidate)) continue;
+
+			lines.Add((Warning, ProblemType.MaterialUnusedTexture,
+				$"[b]{applicable[0].Field.Label}[/b] is [warning]empty[/warning], but a matching {name} texture exists: [accent]{candidate[9..]}[/accent]."));
+		}
 	}
 
 	/// <summary>
@@ -308,6 +350,8 @@ public static class MaterialChecker
 			"[accent]Report it[/accent] to the mod author. The material needs to reference the texture [accent]with its .dds extension[/accent].",
 		ProblemType.MaterialTextureNotDds =>
 			"[accent]Report it[/accent] to the mod author. The texture needs to be converted to [accent]DDS[/accent].",
+		ProblemType.MaterialUnusedTexture =>
+			"[accent]Tell the mod author[/accent], or set the texture in the Materials tab, if the file is meant for this material.",
 		_ =>
 			"These work in-game, but [accent]tell the mod author[/accent] if you think the texture is in the wrong slot or the wrong format.",
 	};
