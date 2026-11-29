@@ -205,7 +205,18 @@ public static class MaterialChecker
 		if (lines.Count > 0)
 			issues.Add(new MaterialIssue(ProblemType.MaterialOptionMismatch, Warning, string.Join('\n', lines),
 				"[accent]Tell the mod author[/accent], or fix it in the Materials tab by either setting the texture or toggling the option."));
+
+		// Glow maps need Environment Mapping off, and cubemaps need it on.
+		if (IsOptionEnabled(material, "bGlowmap") && IsOptionEnabled(material, "bEnvironmentMapping"))
+			issues.Add(new MaterialIssue(ProblemType.MaterialOptionConflict, Error,
+				"[b]Glowmap[/b] and [b]Environment Mapping[/b] are both [bad]enabled[/bad]. Glow maps need Environment Mapping [accent]off[/accent].",
+				"[accent]Report it[/accent] to the mod author, or open it in the Materials tab and [accent]disable Environment Mapping[/accent] (or Glowmap)."));
 	}
+
+	private static bool IsOptionEnabled(MaterialFile material, string key) =>
+		material.Fields.FirstOrDefault(f =>
+			f.Kind == MaterialFieldKind.Bool && f.JsonKey == key && f.AppliesTo(material.Version)) is { } field &&
+		(bool)field.GetValue(material);
 
 	private static void CheckBlendDecal(List<MaterialIssue> issues, MaterialFile material)
 	{
