@@ -235,16 +235,14 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					        FontFamily="{StaticResource Readable}"
 					        Foreground="{DynamicResource TextBrush}"
 					        Command="{Binding OpenUrlCommand}"
-					        CommandParameter="https://github.com/wxMichael/CollectiveModdingToolkit"
-					        IsEnabled="False" />
+					        CommandParameter="https://github.com/wxMichael/CollectiveModdingToolkit" />
 					<Button Content="Copy Link"
 					        FontFamily="{StaticResource Readable}"
 					        Foreground="{DynamicResource TextBrush}"
 					        Command="{Binding CopyUrlCommand}"
 					        CommandParameter="https://github.com/wxMichael/CollectiveModdingToolkit"
 					        Click="Button_Click_ShowCopied"
-					        FlyoutBase.AttachedFlyout="{StaticResource CopyFlyout}"
-					        IsEnabled="False" />
+					        FlyoutBase.AttachedFlyout="{StaticResource CopyFlyout}" />
 				</StackPanel>
 			</Grid>
 
