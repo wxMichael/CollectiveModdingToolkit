@@ -63,4 +63,18 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 	<SolidColorBrush x:Key="AccentTintBrush" Color="{DynamicResource AccentTintColor}" />
 	<SolidColorBrush x:Key="OnAccentBrush" Color="{DynamicResource OnAccentColor}" />
 
+	<!-- Semi's AI Purple -->
+	<!-- ReSharper disable InconsistentNaming -->
+	<SolidColorBrush x:Key="SemiAIPurple0" Color="{StaticResource SemiAIPurple0Color}" />
+	<SolidColorBrush x:Key="SemiAIPurple1" Color="{StaticResource SemiAIPurple1Color}" />
+	<SolidColorBrush x:Key="SemiAIPurple2" Color="{StaticResource SemiAIPurple2Color}" />
+	<SolidColorBrush x:Key="SemiAIPurple3" Color="{StaticResource SemiAIPurple3Color}" />
+	<SolidColorBrush x:Key="SemiAIPurple4" Color="{StaticResource SemiAIPurple4Color}" />
+	<SolidColorBrush x:Key="SemiAIPurple5" Color="{StaticResource SemiAIPurple5Color}" />
+	<SolidColorBrush x:Key="SemiAIPurple6" Color="{StaticResource SemiAIPurple6Color}" />
+	<SolidColorBrush x:Key="SemiAIPurple7" Color="{StaticResource SemiAIPurple7Color}" />
+	<SolidColorBrush x:Key="SemiAIPurple8" Color="{StaticResource SemiAIPurple8Color}" />
+	<SolidColorBrush x:Key="SemiAIPurple9" Color="{StaticResource SemiAIPurple9Color}" />
+	<SolidColorBrush x:Key="SemiColorAIPurple" Color="{StaticResource SemiAIPurple5Color}" />
+	<!-- ReSharper restore InconsistentNaming -->
 </ResourceDictionary>

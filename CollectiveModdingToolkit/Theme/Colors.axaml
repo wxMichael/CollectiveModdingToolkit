@@ -66,4 +66,18 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 	<Color x:Key="AccentTintColor">#3305B62E</Color>
 	<Color x:Key="OnAccentColor">#0D0D0D</Color>
 
+	<!-- Semi's AI Purple -->
+	<!-- ReSharper disable InconsistentNaming -->
+	<Color x:Key="SemiAIPurple0Color">#3A1770</Color>
+	<Color x:Key="SemiAIPurple1Color">#532394</Color>
+	<Color x:Key="SemiAIPurple2Color">#6F31B8</Color>
+	<Color x:Key="SemiAIPurple3Color">#8D41DB</Color>
+	<Color x:Key="SemiAIPurple4Color">#A744FF</Color>
+	<Color x:Key="SemiAIPurple5Color">#C375FF</Color>
+	<Color x:Key="SemiAIPurple6Color">#D598FF</Color>
+	<Color x:Key="SemiAIPurple7Color">#E5BAFF</Color>
+	<Color x:Key="SemiAIPurple8Color">#F3DDFF</Color>
+	<Color x:Key="SemiAIPurple9Color">#FBF3FF</Color>
+	<!-- ReSharper restore InconsistentNaming -->
+
 </ResourceDictionary>

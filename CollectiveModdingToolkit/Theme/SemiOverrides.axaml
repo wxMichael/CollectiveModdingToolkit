@@ -50,12 +50,10 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 	<!-- Non-solid primary buttons (default/outline variants use a blue foreground/border otherwise) -->
 	<StaticResource x:Key="ButtonDefaultPrimaryForeground" ResourceKey="AccentBrush" />
-	<StaticResource x:Key="ButtonDefaultColorfulPrimaryForeground" ResourceKey="AccentBrush" />
-	<StaticResource x:Key="ButtonOutlineColorfulPrimaryForeground" ResourceKey="AccentBrush" />
-	<StaticResource x:Key="ButtonOutlineColorfulPrimaryBorderBrush" ResourceKey="AccentBrush" />
-	<StaticResource x:Key="ButtonSolidColorfulPrimaryBackground" ResourceKey="AccentBrush" />
-	<StaticResource x:Key="ButtonSolidColorfulPrimaryPointeroverBackground" ResourceKey="AccentHoverBrush" />
-	<StaticResource x:Key="ButtonSolidColorfulPrimaryPressedBackground" ResourceKey="AccentActiveBrush" />
+
+	<!-- Semi's Colorful Classes  -->
+	<StaticResource x:Key="ButtonOutlineColorfulPrimaryForeground" ResourceKey="SemiColorAIPurple" />
+	<StaticResource x:Key="ButtonOutlineColorfulPrimaryBorderBrush" ResourceKey="SemiColorAIPurple" />
 
 	<!-- Tab underline ("pipe") -->
 	<StaticResource x:Key="TabItemLinePipeSelectedBackground" ResourceKey="AccentBrush" />
