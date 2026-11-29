@@ -55,6 +55,11 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 	<StaticResource x:Key="ButtonOutlineColorfulPrimaryForeground" ResourceKey="SemiColorAIPurple" />
 	<StaticResource x:Key="ButtonOutlineColorfulPrimaryBorderBrush" ResourceKey="SemiColorAIPurple" />
 
+	<!-- Slider -->
+	<StaticResource x:Key="SliderThumbBorderBrush" ResourceKey="AccentBrush" />
+	<StaticResource x:Key="SliderThumbPointeroverBorderBrush" ResourceKey="AccentHoverBrush" />
+	<StaticResource x:Key="SliderThumbPressedBorderBrush" ResourceKey="AccentActiveBrush" />
+
 	<!-- Tab underline ("pipe") -->
 	<StaticResource x:Key="TabItemLinePipeSelectedBackground" ResourceKey="AccentBrush" />
 	<StaticResource x:Key="TabItemLinePipePointeroverBorderBrush" ResourceKey="AccentHoverBrush" />
