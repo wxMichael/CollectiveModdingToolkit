@@ -256,6 +256,12 @@ public static partial class Scanner
 				TextureCoverageFor(options), name => ArchiveTextureCoverage(game, options, readArchives, name),
 				text => progress?.Report(new Progress(text, 1)), token);
 
+		if (readArchives)
+		{
+			progress?.Report(new Progress("Resolving archive overrides...", 1));
+			context.ArchiveWinners = IndexArchiveWinners(game, token);
+		}
+
 		var reportedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		var currentTop = string.Empty;
 
@@ -372,6 +378,9 @@ public static partial class Scanner
 		var dirs = parts[..^1];
 		var root = dirs.Length > 0 ? dirs[0].ToLowerInvariant() : null;
 		var archived = inner != null;
+
+		// An archived file that a loose file or later archive overrides is never used, so nothing about it is reported.
+		if (archived && IsOverridden(c, entry, relative)) return;
 
 		// Checks for every file, whatever its type. The fomod folder is reported as a whole, and Python apps'
 		// _internal folders are skipped.
@@ -598,6 +607,39 @@ public static partial class Scanner
 			return null;
 		}
 	}
+
+	/// <summary>Finds which loaded archive supplies each file, as the game would resolve them.</summary>
+	private static Dictionary<string, string> IndexArchiveWinners(Game game, CancellationToken token)
+	{
+		Dictionary<string, string> winners = new(StringComparer.OrdinalIgnoreCase);
+		// The archive loaded last wins, so go through them from the end.
+		foreach (var name in Enumerable.Reverse(game.ArchivesLoadOrder))
+		{
+			token.ThrowIfCancellationRequested();
+			if (!game.ArchivesWinning.TryGetValue(Game.ArchiveKey(name), out var archive)) continue;
+
+			try
+			{
+				foreach (var file in Ba2Reader.Read(archive.RealPath, token))
+					winners.TryAdd(file.Path.Replace('/', '\\'), archive.RealPath);
+			}
+			catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+			{
+				// Reported when the archive itself is scanned.
+			}
+		}
+
+		return winners;
+	}
+
+	/// <summary>
+	///     Whether the game never uses an archived file because a loose file or a later-loaded archive replaces it. Its
+	///     contents don't matter then, whatever they are.
+	/// </summary>
+	private static bool IsOverridden(ScanContext c, Entry archive, string relative) =>
+		c.Files.ContainsKey(relative) ||
+		(c.ArchiveWinners != null && c.ArchiveWinners.TryGetValue(relative, out var winner) &&
+		 !winner.Equals(GetSourcePath(c.Manager, archive), StringComparison.OrdinalIgnoreCase));
 
 	/// <summary>Reads a BA2's index and applies the per-file checks to everything in it.</summary>
 	private static void ScanArchive(ScanContext c, Entry entry)
@@ -1076,6 +1118,12 @@ public static partial class Scanner
 
 		/// <summary>Textures for checking materials. Null unless material checks are on.</summary>
 		public TextureLookup? Textures { get; set; }
+
+		/// <summary>
+		///     For each file in a loaded archive, the archive that wins it (the one loaded last). Null if
+		///     not built.
+		/// </summary>
+		public Dictionary<string, string>? ArchiveWinners { get; set; }
 	}
 
 	/// <summary>One file as the game would see it: the winning copy across the Data folder and every mod.</summary>
