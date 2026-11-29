@@ -97,7 +97,8 @@ public sealed partial class SettingsViewModel(IShellService shell, UpdateViewMod
 		ProblemType.MaterialTextureNotDds, ProblemType.MaterialCubemap, ProblemType.MaterialWrongFormat,
 		ProblemType.MaterialMissingChannel, ProblemType.MaterialNonStandardFormat,
 		ProblemType.MaterialUnneededAlpha, ProblemType.MaterialMissingAlpha, ProblemType.MaterialSlotMismatch,
-		ProblemType.MaterialBlendNoDecal, ProblemType.MaterialUnusedTexture);
+		ProblemType.MaterialBlendNoDecal, ProblemType.MaterialUnusedTexture,
+		ProblemType.MaterialOptionMismatch);
 
 	/// <summary>Kinds of problem about archives, which no other scan option covers.</summary>
 	public IReadOnlyList<ProblemToggle> ArchiveProblems { get; } = Toggles(

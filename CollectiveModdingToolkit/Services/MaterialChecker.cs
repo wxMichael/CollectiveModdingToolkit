@@ -92,6 +92,14 @@ public static class MaterialChecker
 		("g", "glow", [TextureSlotKind.Glow]),
 	];
 
+	/// <summary>Options that only do something when a texture is set in a matching slot.</summary>
+	private static readonly (string OptionKey, TextureSlotKind Slot)[] OptionTextures =
+	[
+		("bGlowmap", TextureSlotKind.Glow),
+		("bEnvironmentMapping", TextureSlotKind.Environment),
+		("bGrayscaleToPaletteColor", TextureSlotKind.Greyscale),
+	];
+
 	/// <param name="relative">The material's path inside Data, e.g. "Materials\Foo\Bar.bgsm".</param>
 	/// <param name="data">The whole file.</param>
 	/// <param name="textures">Where to find the textures it names.</param>
@@ -163,7 +171,40 @@ public static class MaterialChecker
 
 		CheckBlendDecal(issues, material);
 		CheckTextures(issues, material, textures);
+		CheckOptionTextures(issues, material);
 		return issues;
+	}
+
+	/// <summary>Reports options that are on with no texture to use, or a texture set with its option off.</summary>
+	private static void CheckOptionTextures(List<MaterialIssue> issues, MaterialFile material)
+	{
+		var slots = material.TextureSlots.ToList();
+		List<string> lines = [];
+		foreach (var (key, slotKind) in OptionTextures)
+		{
+			var option = material.Fields.FirstOrDefault(f =>
+				f.Kind == MaterialFieldKind.Bool && f.JsonKey == key && f.AppliesTo(material.Version));
+			var slot = slots.FirstOrDefault(s => s.Slot == slotKind);
+			if (option is null || slot.Field is null) continue;
+
+			// Windows and eyes reflect the world instead of using an environment map texture.
+			if (slotKind == TextureSlotKind.Environment &&
+			    material is Bgsm { EnvironmentMappingWindow: true } or Bgsm { EnvironmentMappingEye: true })
+				continue;
+
+			var enabled = (bool)option.GetValue(material);
+			var hasTexture = !string.IsNullOrWhiteSpace(slot.Path);
+			if (enabled && !hasTexture)
+				lines.Add(
+					$"[b]{option.Label}[/b] is [warning]enabled[/warning], but [b]{slot.Field.Label}[/b] has [bad]no texture[/bad] set.");
+			else if (!enabled && hasTexture)
+				lines.Add(
+					$"[b]{slot.Field.Label}[/b] has a texture set ([i]{slot.Path.Trim()}[/i]), but [b]{option.Label}[/b] is [warning]disabled[/warning], so it [bad]isn't used[/bad].");
+		}
+
+		if (lines.Count > 0)
+			issues.Add(new MaterialIssue(ProblemType.MaterialOptionMismatch, Warning, string.Join('\n', lines),
+				"[accent]Tell the mod author[/accent], or fix it in the Materials tab by either setting the texture or toggling the option."));
 	}
 
 	private static void CheckBlendDecal(List<MaterialIssue> issues, MaterialFile material)
