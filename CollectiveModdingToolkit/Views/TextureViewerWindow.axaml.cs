@@ -19,7 +19,9 @@
  */
 
 using System;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -34,6 +36,12 @@ namespace CollectiveModdingToolkit.Views;
 public partial class TextureViewerWindow : Window
 {
 	// ReSharper disable once MemberCanBePrivate.Global
+	private bool _fit = true;
+	private Vector _panOrigin;
+	private Point _panStart;
+	private bool _panning;
+	private bool _updatingSlider;
+
 	public TextureViewerWindow()
 	{
 		InitializeComponent();
@@ -50,7 +58,57 @@ public partial class TextureViewerWindow : Window
 		TextureView.PropertyChanged += (_, e) =>
 		{
 			if (e.Property == BoundsProperty || e.Property == Image.SourceProperty) UpdateInterpolation();
+			if (e.Property == Image.SourceProperty) ApplyZoom();
 		};
+		TextureScroll.PropertyChanged += (_, e) =>
+		{
+			if (_fit && e.Property == BoundsProperty) ApplyZoom();
+		};
+		ZoomSlider.PropertyChanged += (_, e) =>
+		{
+			if (_updatingSlider || e.Property != RangeBase.ValueProperty) return;
+
+			_fit = false;
+			ApplyZoom();
+		};
+		ActualSizeButton.Click += (_, _) =>
+		{
+			_fit = false;
+			ZoomSlider.Value = 100;
+			ApplyZoom();
+		};
+		FitButton.Click += (_, _) =>
+		{
+			_fit = true;
+			ApplyZoom();
+		};
+		TextureScroll.PointerPressed += (_, e) =>
+		{
+			if (!e.GetCurrentPoint(TextureScroll).Properties.IsLeftButtonPressed) return;
+
+			_panning = true;
+			_panStart = e.GetPosition(TextureScroll);
+			_panOrigin = TextureScroll.Offset;
+			e.Pointer.Capture(TextureScroll);
+		};
+		TextureScroll.PointerMoved += (_, e) =>
+		{
+			if (!_panning) return;
+
+			var delta = e.GetPosition(TextureScroll) - _panStart;
+			TextureScroll.Offset = new Vector(_panOrigin.X - delta.X, _panOrigin.Y - delta.Y);
+		};
+		TextureScroll.PointerReleased += (_, e) => EndPan(e.Pointer);
+		TextureScroll.PointerCaptureLost += (_, _) => _panning = false;
+		ApplyZoom();
+	}
+
+	private void EndPan(IPointer pointer)
+	{
+		if (!_panning) return;
+
+		_panning = false;
+		pointer.Capture(null);
 	}
 
 	/// <summary>Opens a viewer for a texture. The app's other windows stay usable.</summary>
@@ -63,6 +121,37 @@ public partial class TextureViewerWindow : Window
 			window.Show(owner);
 		else
 			window.Show();
+	}
+
+	/// <summary>Sizes the image to the fit scale or the slider's percentage, and keeps the slider and label in step.</summary>
+	private void ApplyZoom()
+	{
+		if (TextureView.Source is not Bitmap { PixelSize: { Width: > 0, Height: > 0 } } bitmap)
+		{
+			ZoomText.Text = "";
+			return;
+		}
+
+		double scale;
+		if (_fit)
+		{
+			var viewport = TextureScroll.Bounds;
+			if (viewport.Width < 1 || viewport.Height < 1) return;
+
+			scale = Math.Min(Math.Floor(viewport.Width) / bitmap.PixelSize.Width,
+				Math.Floor(viewport.Height) / bitmap.PixelSize.Height);
+			_updatingSlider = true;
+			ZoomSlider.Value = Math.Clamp(scale * 100, ZoomSlider.Minimum, ZoomSlider.Maximum);
+			_updatingSlider = false;
+		}
+		else
+		{
+			scale = ZoomSlider.Value / 100;
+		}
+
+		ZoomText.Text = $"{scale:P0}";
+		TextureView.Width = bitmap.PixelSize.Width * scale;
+		TextureView.Height = bitmap.PixelSize.Height * scale;
 	}
 
 	private void UpdateInterpolation()

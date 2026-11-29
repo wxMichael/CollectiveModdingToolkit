@@ -51,7 +51,7 @@
 		        Padding="10,8"
 		        BorderBrush="{DynamicResource StrokeMidBrush}"
 		        BorderThickness="0,0,0,1">
-			<DockPanel LastChildFill="False">
+			<DockPanel LastChildFill="True">
 				<StackPanel DockPanel.Dock="Left"
 				            Orientation="Horizontal"
 				            Spacing="6">
@@ -109,6 +109,35 @@
 					          SelectedItem="{Binding SelectedMip}"
 					          IsEnabled="{Binding CanChooseMip}" />
 				</StackPanel>
+
+				<StackPanel Orientation="Horizontal"
+				            Spacing="8"
+				            Margin="8, 0">
+					<PathIcon Data="{DynamicResource SemiIconExpand}"
+					          Width="16"
+					          Height="16" />
+
+					<Slider x:Name="ZoomSlider"
+					        Minimum="10"
+					        Maximum="800"
+					        Value="100"
+					        MinWidth="120"
+					        MaxWidth="260"
+					        VerticalAlignment="Center" />
+
+					<TextBlock x:Name="ZoomText"
+					           MinWidth="44"
+					           TextAlignment="Right"
+					           VerticalAlignment="Center" />
+
+					<Button x:Name="ActualSizeButton"
+					        Content="100%"
+					        ToolTip.Tip="Scale the texture to 100%" />
+
+					<Button x:Name="FitButton"
+					        Content="Fit"
+					        ToolTip.Tip="Scale the texture to fit the window" />
+				</StackPanel>
 			</DockPanel>
 		</Border>
 
@@ -135,9 +164,18 @@
 		</Border>
 
 		<Panel Margin="10">
-			<Image x:Name="TextureView"
-			       Source="{Binding Image}"
-			       Stretch="Uniform" />
+			<ScrollViewer x:Name="TextureScroll"
+			              Theme="{DynamicResource StaticScrollViewer}"
+			              AllowAutoHide="False"
+			              Cursor="Hand"
+			              HorizontalScrollBarVisibility="Auto"
+			              VerticalScrollBarVisibility="Auto">
+				<Image x:Name="TextureView"
+				       Source="{Binding Image}"
+				       Stretch="Fill"
+				       HorizontalAlignment="Center"
+				       VerticalAlignment="Center" />
+			</ScrollViewer>
 
 			<TextBlock Text="{Binding ErrorMessage}"
 			           IsVisible="{Binding HasError}"
