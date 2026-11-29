@@ -153,8 +153,26 @@ public static class MaterialChecker
 			return issues;
 		}
 
+		CheckBlendDecal(issues, material);
 		CheckTextures(issues, material, textures);
 		return issues;
+	}
+
+	private static void CheckBlendDecal(List<MaterialIssue> issues, MaterialFile material)
+	{
+		if (material is not { Kind: MaterialKind.Bgsm, Decal: false }) return;
+
+		var blends = material.AlphaBlendMode switch
+		{
+			AlphaBlendMode.None or AlphaBlendMode.Unknown => false,
+			AlphaBlendMode.Custom => material.CustomAlphaBlend.A != 0,
+			_ => true,
+		};
+		if (!blends) return;
+
+		issues.Add(new MaterialIssue(ProblemType.MaterialBlendNoDecal, Error,
+			$"This material uses [accent]alpha blending[/accent] ([b]{material.AlphaBlendMode}[/b]) but [bad]Decal isn't checked[/bad]. The mesh will be [bad]invisible[/bad] in-game.",
+			"[accent]Report it[/accent] to the mod author, or open it in the Materials tab and [accent]enable Decal[/accent] (or set Alpha Blend Mode to None)."));
 	}
 
 	private static bool HasProperSibling(string relative, Func<string, bool> exists)
