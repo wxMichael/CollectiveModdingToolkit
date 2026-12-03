@@ -35,8 +35,7 @@ Conventions:
 - Scanner: Moved tab up; after Overview.
 - Scanner: Scan options moved to the Settings tab.
 - Scanner: Empty files and accidental copies are reported under Junk Files. The Empty Files option was removed.
-- Scanner: Modding Best Practices only report on textures and materials when Texture Issues or Material Issues is
-  also enabled, and Material Issues alone reports only errors.
+- Scanner: Modding Best Practices only report on textures and materials when Texture Issues or Material Issues is also enabled, and Material Issues alone reports only errors.
 - Scanner: Empty materials are reported as empty files instead of a separate Empty Material problem.
 - Scanner: Texture and Material problems are grouped by their specific kind.
 - Scanner: Material checks no longer repeat texture format problems the texture check already reports.
@@ -50,8 +49,7 @@ Conventions:
 
 ### Added
 
-- Materials: List and open materials inside the BA2 archives the game loads. Archived materials are saved as
-  a copy with Save As or Save to Overwrite.
+- Materials: List and open materials inside the BA2 archives the game loads. Archived materials are saved as a copy with Save As or Save to Overwrite.
 - Scanner: Edit Material button for materials inside BA2 archives.
 
 ### Changed
@@ -60,8 +58,7 @@ Conventions:
 
 ### Fixed
 
-- Archives and plugins are now tracked in load order, so the last loaded archive wins when two hold the same
-  file. They were inadvertently loaded in alphabetical order prior.
+- Archives and plugins are now tracked in load order, so the last loaded archive wins when two hold the same file. They were inadvertently loaded in alphabetical order prior.
 
 ## [3.0] - 2026-11-23
 
@@ -78,8 +75,7 @@ Conventions:
 
 - Scanner: Issue details pane is resizable.
 - Scanner: Speculative and informational options are off by default.
-- Scanner: Texture format and naming suggestions (e.g. unneeded alpha) are only reported with Best
-  Practices enabled.
+- Scanner: Texture format and naming suggestions (e.g. unneeded alpha) are only reported with Best Practices enabled.
 - UI: Switched fonts to Fira Sans/Mono.
 
 ### Fixed
@@ -121,8 +117,7 @@ Conventions:
 - Overview: Issues panel which lists basic setup issues such as mismatched game and F4SE versions.
 - Overview: Address Library in Binaries.
 - Vortex support: Files are mapped to their source mod using Vortex's deployment manifests.
-- File origin detection for Vortex and Mod Organizer 2: archives, plugins, and F4SE DLLs now show whether they come from
-  a mod, MO2's Overwrite folder, or the game folder.
+- File origin detection for Vortex and Mod Organizer 2: archives, plugins, and F4SE DLLs now show whether they come from a mod, MO2's Overwrite folder, or the game folder.
 - Update check via Nexus API (can be disabled)
 - Settings: log level, update check, and buttons to show the log and settings files. Settings are saved automatically.
 - A log file (`cm-toolkit.log`) and settings (`settings.json`) in `%LOCALAPPDATA%\CollectiveModdingToolkit`.
@@ -131,8 +126,7 @@ Conventions:
 
 ### Fixed
 
-- A missing plugins.txt, Fallout4.ccc, INI file or Data folder, or an unrecognised game version, no longer stops the
-  app.
+- A missing plugins.txt, Fallout4.ccc, INI file or Data folder, or an unrecognised game version, no longer stops the app.
 - Overview: `Fallout4 - Nvflex.ba2` was never counted because the NVFlex setting was read from the wrong INI.
 - Overview: Fixed counts for Unknown & Unreadable.
 - Overview: Improved PC hardware detection.
