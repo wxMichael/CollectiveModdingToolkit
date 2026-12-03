@@ -18,6 +18,18 @@ Conventions:
 
 ## [Unreleased]
 
+### Added
+
+- Scanner: Export > Save as HTML saves results as a standalone page mirroring the app.
+- Scanner: Export > Copy for Discord copies currently-visible results in Discord Markdown format.
+- Scanner: Modding Best Practices: Report when a material leaves its normal, specular, or glow slot empty but a matching texture exists next to the diffuse.
+- Scanner: Modding Best Practices: Report materials where Glowmap, Environment Mapping, or Grayscale to Palette Color is enabled without its texture, or its texture is set while the option is disabled.
+- Scanner: Material Issues: Report materials with both Glowmap and Environment Mapping enabled.
+
+### Fixed
+
+- About: Enable the GitHub link buttons
+
 ## [4.0] - 2026-11-29
 
 ### Added
