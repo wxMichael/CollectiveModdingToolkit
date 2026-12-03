@@ -18,11 +18,14 @@
  *
  */
 
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using CollectiveModdingToolkit.Models.FileTypes;
@@ -33,6 +36,9 @@ namespace CollectiveModdingToolkit.Services;
 public interface IClipboardService
 {
 	Task SetTextAsync(string text);
+
+	/// <summary>Puts a file on the clipboard, so it pastes as an attachment. Returns false on failure.</summary>
+	Task<bool> SetFileAsync(string fileName, byte[] content);
 }
 
 public interface IDialogService
@@ -54,6 +60,9 @@ public interface IDialogService
 
 	/// <summary>Asks where to save a material. Null if canceled.</summary>
 	Task<string?> PickMaterialToSaveAsync(string suggestedName, string? folder);
+
+	/// <summary>Asks where to save an HTML report. Null if canceled.</summary>
+	Task<string?> PickHtmlToSaveAsync(string suggestedName);
 }
 
 /// <summary>Finds the app's main window without anything holding a static reference to it.</summary>
@@ -68,6 +77,31 @@ public sealed class ClipboardService : IClipboardService
 	public async Task SetTextAsync(string text)
 	{
 		if (AppWindow.Main?.Clipboard is { } clipboard) await clipboard.SetTextAsync(text);
+	}
+
+	public async Task<bool> SetFileAsync(string fileName, byte[] content)
+	{
+		if (AppWindow.Main is not { Clipboard: { } clipboard } window) return false;
+
+		try
+		{
+			Directory.CreateDirectory(AppPaths.TempFolder);
+			var path = Path.Combine(AppPaths.TempFolder, fileName);
+			await File.WriteAllBytesAsync(path, content);
+
+			if (await window.StorageProvider.TryGetFileFromPathAsync(path) is not { } file) return false;
+
+			var item = DataTransferItem.CreateFile(file);
+			var data = new DataTransfer();
+			data.Add(item);
+			await clipboard.SetDataAsync(data);
+			return true;
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			Log.Error("Clipboard: could not copy file", e);
+			return false;
+		}
 	}
 }
 
@@ -137,6 +171,20 @@ public sealed class DialogService : IDialogService
 			SuggestedFileName = suggestedName,
 			FileTypeChoices = [MaterialFiles],
 			SuggestedStartLocation = await Folder(storage, folder),
+		});
+		return file?.TryGetLocalPath();
+	}
+
+	public async Task<string?> PickHtmlToSaveAsync(string suggestedName)
+	{
+		if (AppWindow.Main?.StorageProvider is not { CanSave: true } storage) return null;
+
+		var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+		{
+			Title = "Export Scan Results",
+			SuggestedFileName = suggestedName,
+			DefaultExtension = "html",
+			FileTypeChoices = [new FilePickerFileType("HTML page") { Patterns = ["*.html"] }],
 		});
 		return file?.TryGetLocalPath();
 	}

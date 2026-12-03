@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8">
+	<meta content="width=device-width, initial-scale=1" name="viewport">
+	<title><!--{{TITLE}}--></title>
+	<style>
+		/*{{VARS}}*/
+
+		* {
+			box-sizing: border-box
+		}
+
+		html,
+		body {
+			height: 100%;
+			margin: 0;
+		}
+
+		body {
+			background: var(--bg);
+			color: var(--text);
+			font: var(--size-base) var(--font);
+			overflow: hidden;
+		}
+
+		button {
+			font: inherit;
+			font-size: var(--size-small);
+			color: var(--text);
+			background: var(--bg-raised);
+			border: 1px solid var(--stroke);
+			border-radius: 3px;
+			padding: 2px 10px;
+			cursor: pointer;
+		}
+
+		button:hover {
+			background: var(--highlight)
+		}
+
+		button.on {
+			background: var(--accent-base);
+			border-color: var(--accent-base);
+			color: var(--on-accent);
+		}
+
+		#app {
+			display: grid;
+			height: 100%;
+			grid-template-columns: var(--left, 220px) 4px 1fr;
+			grid-template-rows: 30px 1fr 4px var(--detail, 210px);
+		}
+
+		.pane {
+			border: 1px solid var(--stroke);
+			min-height: 0;
+			min-width: 0;
+		}
+
+		.sp {
+			background: var(--stroke);
+		}
+
+		.sp.v {
+			cursor: col-resize;
+			grid-row: 1/5;
+			grid-column: 2;
+		}
+
+		.sp.h {
+			cursor: row-resize;
+			grid-row: 3;
+			grid-column: 3;
+		}
+
+		#modes {
+			grid-row: 1;
+			grid-column: 1;
+			display: flex;
+			gap: 4px;
+			align-items: center;
+			justify-content: center;
+		}
+
+		#title {
+			grid-row: 1;
+			grid-column: 3;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		#groups {
+			grid-row: 2/5;
+			grid-column: 1;
+			border-top: 0;
+			overflow: auto;
+			padding-top: 3px;
+		}
+
+		#issues {
+			grid-row: 2;
+			grid-column: 3;
+			border-top: 0;
+			overflow: auto;
+		}
+
+		#detail {
+			grid-row: 4;
+			grid-column: 3;
+			display: flex;
+			min-height: 0;
+		}
+
+		.item {
+			display: flex;
+			gap: 8px;
+			padding: 0 5px;
+			font-size: var(--size-small);
+			line-height: 1.6;
+			cursor: default;
+			white-space: nowrap;
+			user-select: none;
+		}
+
+		.item:hover {
+			background: var(--highlight);
+		}
+
+		.item.sel {
+			background: var(--accent-tint);
+		}
+
+		#groups .item {
+			color: var(--neutral2);
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		#issues .item>span {
+			flex: 1 1 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		#issues .item>span:first-child {
+			flex-grow: 1.6;
+		}
+
+		#info {
+			height: 100%;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			color: var(--neutral);
+			font-size: var(--size-small);
+		}
+
+		#body {
+			flex: 1;
+			overflow: auto;
+			padding: 5px 5px 0 10px;
+			min-width: 0;
+		}
+
+		#side {
+			width: 130px;
+			padding: 5px;
+			border-left: 1px solid var(--stroke);
+			display: flex;
+			flex-direction: column;
+			gap: 5px;
+		}
+
+		#side button {
+			width: 100%;
+		}
+
+		dl {
+			display: grid;
+			grid-template-columns: auto 1fr;
+			margin: 0;
+			font-size: var(--size-small);
+		}
+
+		dt {
+			text-align: right;
+			padding: 1px 8px 1px 0;
+		}
+
+		dd {
+			margin: 0;
+			padding: 1px 0;
+			color: var(--neutral2);
+			overflow-wrap: anywhere;
+			white-space: pre-wrap;
+		}
+
+		a {
+			color: var(--accent);
+		}
+
+		.Neutral {
+			color: var(--neutral);
+		}
+
+		.Neutral2 {
+			color: var(--neutral2);
+		}
+
+		.Good {
+			color: var(--good);
+		}
+
+		.Caution {
+			color: var(--caution);
+		}
+
+		.Warning {
+			color: var(--warning);
+		}
+
+		.Bad {
+			color: var(--bad);
+		}
+
+		.Blue {
+			color: var(--blue);
+		}
+
+		.Purple {
+			color: var(--purple);
+		}
+
+		.Accent {
+			color: var(--accent);
+		}
+
+		.hint {
+			margin: auto;
+			font-size: var(--size-smaller);
+			color: var(--neutral);
+		}
+
+		#files {
+			position: fixed;
+			inset: 0;
+			background: rgba(0, 0, 0, .55);
+			display: none;
+			align-items: center;
+			justify-content: center;
+		}
+
+		#files.open {
+			display: flex;
+		}
+
+		#files>div {
+			background: var(--bg-raised);
+			border: 1px solid var(--stroke);
+			width: min(900px, 90vw);
+			max-height: 80vh;
+			display: flex;
+			flex-direction: column;
+		}
+
+		#files header {
+			display: flex;
+			justify-content: space-between;
+			padding: 6px 10px;
+			border-bottom: 1px solid var(--stroke);
+		}
+
+		#files pre {
+			margin: 0;
+			padding: 8px 10px;
+			overflow: auto;
+			font: var(--size-smaller) var(--mono);
+			color: var(--neutral2);
+		}
+	</style>
+</head>
+
+<body>
+<div id="app">
+	<div class="pane" id="modes">
+		<button class="on" id="byProblem" type="button">By Problem</button>
+		<button id="byMod" type="button">By Mod</button>
+	</div>
+	<div class="sp v" id="spv"></div>
+	<div class="pane" id="title">☢ Potential Issues ☢</div>
+	<div class="pane" id="groups"></div>
+	<div class="pane" id="issues"></div>
+	<div class="sp h" id="sph"></div>
+	<div class="pane" id="detail">
+		<div class="hint" id="hint">▲ Select an issue above ▲</div>
+		<div hidden id="body"></div>
+		<div hidden id="side"></div>
+	</div>
+</div>
+<div id="files">
+	<div>
+		<header><b id="filesTitle"></b>
+			<button id="filesClose" type="button">Close</button>
+		</header>
+		<pre id="filesText"></pre>
+	</div>
+</div>
+<script>
+	const data = '{{DATA}}';
+	const $ = id => document.getElementById(id);
+	const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({
+		'&': '&amp;',
+		'<': '&lt;',
+		'>': '&gt;',
+		'"': '&quot;'
+	}[c]));
+	const cmp = (a, b) => a.localeCompare(b, undefined, {sensitivity: 'base'});
+	let byMod = false, group = null, current = null;
+
+	function groupsOf() {
+		const map = new Map();
+		for (const p of data) {
+			const k = byMod ? p.mod : p.problem;
+			map.set(k, (map.get(k) || 0) + 1);
+		}
+		return [...map].sort((a, b) => cmp(a[0], b[0]));
+	}
+
+	function renderGroups() {
+		const list = groupsOf();
+		if (!list.some(g => g[0] === group)) group = list.length ? list[0][0] : null;
+		$('groups').innerHTML = list.length ? list.map(([name, n]) =>
+				`<div class="item${name === group ? ' sel' : ''}" data-g="${esc(name)}" title="${esc(name)}">${esc(name)} (${n})</div>`).join('')
+			: '<div id="info">No problems found.</div>';
+		renderIssues();
+	}
+
+	function renderIssues() {
+		const rows = data.map((p, i) => ({p, i})).filter(r => (byMod ? r.p.mod : r.p.problem) === group)
+			.sort((a, b) => cmp(a.p.file, b.p.file));
+		$('issues').innerHTML = rows.map(({p, i}) =>
+			`<div class="item${i === current ? ' sel' : ''}" data-i="${i}"><span class="${p.level}">${esc(p.title)}</span>` +
+			`<span class="${p.level}">${esc(byMod ? p.problem : p.mod)}</span></div>`).join('');
+		if (!rows.some(r => r.i === current)) select(null);
+	}
+
+	function select(i) {
+		current = i;
+		document.querySelectorAll('#issues .item').forEach(e => {
+			e.classList.toggle('sel', +e.dataset.i === i);
+		});
+		const p = i === null ? null : data[i];
+		$('hint').hidden = !!p;
+		$('body').hidden = !p;
+		$('side').hidden = !p;
+		if (!p) return;
+		$('body').innerHTML = '<dl>' +
+			`<dt>File:</dt><dd>${esc(p.file)}</dd>` +
+			`<dt>Mod:</dt><dd>${p.hasMod ? esc(p.mod) : 'N/A'}</dd>` +
+			(p.location ? `<dt>Location:</dt><dd>${esc(p.location)}</dd>` : '') +
+			`<dt>Summary:</dt><dd>${p.summary}</dd>` +
+			`<dt>Solution:</dt><dd>${p.solution ?? '<i>No solution suggestion.</i>'}` +
+			(p.url ? `\n<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.url)}</a>` : '') + '</dd></dl>';
+		$('side').innerHTML = `<button id="copy" type="button">Copy Details</button>${p.files ? '<button id="fileList" type="button">File List</button>' : ''}`;
+		$('copy').onclick = async e => {
+			const b = e.target;
+			try {
+				await navigator.clipboard.writeText(p.plain);
+			} catch {
+				const t = document.createElement('textarea');
+				t.value = p.plain;
+				document.body.append(t);
+				t.select();
+				document.execCommand('copy');
+				t.remove();
+			}
+			b.textContent = 'Copied!';
+			setTimeout(() => b.textContent = 'Copy Details', 1200);
+		};
+		if (p.files) $('fileList').onclick = () => {
+			$('filesTitle').textContent = `Files (${p.files.length})`;
+			$('filesText').textContent = p.files.join('\n');
+			$('files').classList.add('open');
+		};
+	}
+
+	$('groups').onclick = e => {
+		const g = e.target.closest('.item');
+		if (g) {
+			group = g.dataset.g;
+			renderGroups();
+		}
+	};
+	$('issues').onclick = e => {
+		const r = e.target.closest('.item');
+		if (r) select(+r.dataset.i);
+	};
+	$('byProblem').onclick = () => setMode(false);
+	$('byMod').onclick = () => setMode(true);
+
+	function setMode(m) {
+		byMod = m;
+		$('byProblem').classList.toggle('on', !m);
+		$('byMod').classList.toggle('on', m);
+		renderGroups();
+	}
+
+	$('filesClose').onclick = () => $('files').classList.remove('open');
+	$('files').onclick = e => {
+		if (e.target === $('files')) $('files').classList.remove('open');
+	};
+	document.addEventListener('keydown', e => {
+		if (e.key === 'Escape') $('files').classList.remove('open');
+	});
+
+	function drag(handle, apply) {
+		handle.onpointerdown = e => {
+			handle.setPointerCapture(e.pointerId);
+			handle.onpointermove = m => apply(m);
+			handle.onpointerup = () => {
+				handle.onpointermove = handle.onpointerup = null;
+			};
+		};
+	}
+
+	drag($('spv'), m => $('app').style.setProperty('--left', `${Math.max(170, Math.min(m.clientX, innerWidth - 150))} px`));
+	drag($('sph'), m => $('app').style.setProperty('--detail', `${Math.max(80, Math.min(innerHeight - m.clientY, innerHeight - 130))} px`));
+
+	document.title += ` (${data.length})`;
+	renderGroups();
+</script>
+</body>
+
+</html>

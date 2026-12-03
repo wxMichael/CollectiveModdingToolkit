@@ -130,6 +130,20 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					<Button Content="Settings"
 					        Classes="Small"
 					        Command="{Binding OpenSettingsCommand}" />
+					<DropDownButton Content="Export"
+					                Classes="Small"
+					                IsEnabled="{Binding !!Issues.Count}">
+						<DropDownButton.Flyout>
+							<MenuFlyout>
+								<MenuItem Header="Save as HTML..."
+								          ToolTip.Tip="Save all results as a standalone web page you can browse and share"
+								          Command="{Binding ExportHtmlCommand}" />
+								<MenuItem Header="Copy for Discord"
+								          ToolTip.Tip="Copy every issue in the selected group as a Discord markdown file (paste before closing the app)"
+								          Command="{Binding CopyFileForDiscordCommand}" />
+							</MenuFlyout>
+						</DropDownButton.Flyout>
+					</DropDownButton>
 					<Button Content="Scan"
 					        Classes="Small Primary"
 					        Width="80"
@@ -156,13 +170,14 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 			<DockPanel>
 				<!-- Progress while scanning -->
 				<StackPanel DockPanel.Dock="Bottom"
-				            Margin="5,2"
-				            IsVisible="{Binding !IsNotProcessing}">
+				            Margin="5,2">
 					<TextBlock Classes="Readable"
-					           Text="{Binding StatusText}" />
+					           Text="{Binding StatusText}"
+					           IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 					<ProgressBar Minimum="0"
 					             Maximum="100"
-					             Value="{Binding Progress}" />
+					             Value="{Binding Progress}"
+					             IsVisible="{Binding !IsNotProcessing}" />
 				</StackPanel>
 				<Grid>
 					<ListBox ItemsSource="{Binding Issues}"
@@ -315,10 +330,24 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					<StackPanel Spacing="5"
 					            Width="120">
 
-						<Button Content="Copy Details"
-						        Classes="Small"
-						        HorizontalAlignment="Stretch"
-						        Command="{Binding CopyDetailsCommand}" />
+						<DropDownButton Content="Copy Details"
+						                Classes="Small"
+						                HorizontalAlignment="Stretch"
+						                IsEnabled="{Binding !!Issues.Count}">
+							<DropDownButton.Flyout>
+								<MenuFlyout>
+									<MenuItem Header="Copy as Plain Text"
+									          ToolTip.Tip="Copy details as unformatted text"
+									          Command="{Binding CopyDetailsCommand}" />
+									<MenuItem Header="Copy for Nexus Mods"
+									          ToolTip.Tip="Copy details as Nexus Mods BBCode"
+									          Command="{Binding CopyDetailsForNexusCommand}" />
+									<MenuItem Header="Copy for Discord"
+									          ToolTip.Tip="Copy details as Discord markdown"
+									          Command="{Binding CopyDetailsForDiscordCommand}" />
+								</MenuFlyout>
+							</DropDownButton.Flyout>
+						</DropDownButton>
 
 						<Button Content="&#x1F4C2; Open Path"
 						        Classes="Small"

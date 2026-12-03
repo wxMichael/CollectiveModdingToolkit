@@ -18,6 +18,8 @@
  *
  */
 
+using System;
+using System.IO;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -45,8 +47,21 @@ public class App : Application
 
 			MainWindowViewModel viewModel = new();
 			desktop.MainWindow = new MainWindow { DataContext = viewModel };
+			desktop.Exit += (_, _) => DeleteTempFolder();
 		}
 
 		base.OnFrameworkInitializationCompleted();
+	}
+
+	private static void DeleteTempFolder()
+	{
+		try
+		{
+			if (Directory.Exists(AppPaths.TempFolder)) Directory.Delete(AppPaths.TempFolder, true);
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			Log.Warning($"Could not delete {AppPaths.TempFolder}: {e.Message}");
+		}
 	}
 }

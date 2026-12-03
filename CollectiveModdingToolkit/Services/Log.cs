@@ -44,6 +44,11 @@ internal static class AppPaths
 		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
 		"CollectiveModdingToolkit");
 
+	/// <summary>
+	///     Scratch files such as clipboard attachments. Deleted when the app exits.
+	/// </summary>
+	internal static string TempFolder { get; } = Path.Combine(Path.GetTempPath(), "CollectiveModdingToolkit");
+
 	internal static string SettingsFile { get; } = Path.Combine(DataFolder, "settings.json");
 	internal static string LogFile { get; } = Path.Combine(DataFolder, "cm-toolkit.log");
 }

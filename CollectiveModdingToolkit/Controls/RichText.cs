@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -32,6 +33,19 @@ public static class RichText
 		["accent"] = "Accent",
 	};
 
+	private static readonly Dictionary<string, string?> ColorHex = new()
+	{
+		["neutral"] = null,
+		["neutral2"] = "#f9cb9c",
+		["good"] = "#6ac84f",
+		["caution"] = "#fae900",
+		["warning"] = "#ffa733",
+		["bad"] = "#ee0000",
+		["blue"] = "#1e84cc",
+		["purple"] = "#8e7cc3",
+		["accent"] = "#6ac84f",
+	};
+
 	public static readonly AttachedProperty<string?> MarkupProperty =
 		AvaloniaProperty.RegisterAttached<TextBlock, TextBlock, string?>("Markup");
 
@@ -48,6 +62,87 @@ public static class RichText
 		var text = new StringBuilder();
 		foreach (var (s, _) in Parse(markup)) text.Append(s);
 		return text.ToString();
+	}
+
+	/// <summary>Convert markup to Nexus Mods BBCode. [b] and [i] are preserved; colors become hex colors.</summary>
+	public static string ToNexus(string? markup)
+	{
+		var bbcode = new StringBuilder();
+		foreach (var (s, tags) in Parse(markup))
+		{
+			var open = new StringBuilder();
+			var close = new StringBuilder();
+			foreach (var tag in tags)
+			{
+				var (start, end) = tag switch
+				{
+					"b" => ("[b]", "[/b]"),
+					"i" => ("[i]", "[/i]"),
+					_ => ColorHex[tag] == null
+						? ("", "")
+						: ($"[color={ColorHex[tag]}]", "[/color]"),
+				};
+				open.Append(start);
+				close.Insert(0, end);
+			}
+
+			bbcode.Append(open).Append(s).Append(close);
+		}
+
+		return bbcode.ToString();
+	}
+
+	/// <summary>Convert markup to Discord markdown. Bold and italics are translated; colors are dropped.</summary>
+	public static string ToDiscord(string? markup)
+	{
+		var text = new StringBuilder();
+		foreach (var (s, tags) in Parse(markup))
+		{
+			if (s.Trim().Length == 0)
+			{
+				text.Append(s);
+				continue;
+			}
+
+			var bold = tags.Contains("b");
+			var italic = tags.Contains("i");
+			var lead = s[..^s.TrimStart().Length];
+			var trail = s[s.TrimEnd().Length..];
+			var wrap = (bold ? "**" : "") + (italic ? "*" : "");
+			var reverse = (italic ? "*" : "") + (bold ? "**" : "");
+			text.Append(lead).Append(wrap).Append(s.Trim()).Append(reverse).Append(trail);
+		}
+
+		return text.ToString();
+	}
+
+	/// <summary>
+	///     Convert markup to HTML. [b] and [i] become &lt;b&gt;/&lt;i&gt;, colors become spans with the same class names
+	///     the UI uses (Good, Bad, ...).
+	/// </summary>
+	public static string ToHtml(string? markup)
+	{
+		var html = new StringBuilder();
+		foreach (var (s, tags) in Parse(markup))
+		{
+			var open = new StringBuilder();
+			var close = new StringBuilder();
+			foreach (var tag in tags)
+			{
+				var (start, end) = tag switch
+				{
+					"b" => ("<b>", "</b>"),
+					"i" => ("<i>", "</i>"),
+					_ => ($"<span class=\"{ColorClasses[tag]}\">", "</span>"),
+				};
+				open.Append(start);
+				close.Insert(0, end);
+			}
+
+			html.Append(open).Append(WebUtility.HtmlEncode(s)).Append(close);
+		}
+
+		return html.ToString();
 	}
 
 	private static void Apply(TextBlock tb, string? markup)

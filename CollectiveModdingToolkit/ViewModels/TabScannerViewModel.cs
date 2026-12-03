@@ -21,6 +21,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -169,19 +170,103 @@ public partial class TabScannerViewModel : ViewModelBase
 		SelectedGroup = Groups.FirstOrDefault(g => g.Name == previous) ?? Groups.FirstOrDefault();
 	}
 
-	/// <summary>The text Copy Details puts on the clipboard.</summary>
-	public string? GetDetails()
+	/// <summary>The selected issue's details, as unformatted text.</summary>
+	private string? GetDetails()
 	{
 		if (CurrentIssue is not { } p) return null;
 
 		StringBuilder text = new();
 		text.AppendLine($"File: {p.DisplayName}");
-		text.AppendLine($"Mod: {ModName(p)}");
+		if (p.Mod != null) text.AppendLine($"Mod: {ModName(p)}");
 		if (p.HasPath) text.AppendLine($"Location: {p.RelativePath}");
 
 		text.AppendLine($"Summary: {RichText.Strip(p.Summary)}");
 		text.AppendLine($"Solution: {(p.Solution is null ? "No solution suggestion." : RichText.Strip(p.Solution))}");
-		return text.ToString();
+		if (p.Url is { } url) text.AppendLine(url);
+		return text.ToString().TrimEnd();
+	}
+
+	/// <summary>The selected issue's details, as Nexus Mods BBCode.</summary>
+	private string? GetDetailsForNexus()
+	{
+		if (CurrentIssue is not { } p) return null;
+
+		StringBuilder text = new();
+		text.AppendLine($"[b]{p.DisplayName}[/b]");
+		if (p.Mod != null) text.AppendLine($"[b]Mod:[/b] {ModName(p)}");
+		if (p.HasPath) text.AppendLine($"[b]Location:[/b] {p.RelativePath}");
+
+		text.AppendLine($"[b]Summary:[/b] {RichText.ToNexus(p.Summary)}");
+		text.AppendLine(
+			$"[b]Solution:[/b] {(p.Solution is null ? "No solution suggestion." : RichText.ToNexus(p.Solution))}");
+		if (p.Url is { } url) text.AppendLine($"[url={url}]{url}[/url]");
+		return text.ToString().TrimEnd();
+	}
+
+	/// <summary>Details of the selected issue, or every issue in the selected group, as Discord Markdown.</summary>
+	private string? GetDetailsForDiscord(bool allIssues = false)
+	{
+		if (SelectedGroup == null || Issues.Count == 0) return null;
+
+		StringBuilder text = new();
+		IEnumerable<ProblemInfo> issues;
+		if (allIssues)
+		{
+			text.AppendLine($"## {SelectedGroup.Label}");
+			issues = Issues.Select(r => r.Problem);
+		}
+		else
+		{
+			if (CurrentIssue == null) return null;
+			issues = [CurrentIssue];
+		}
+
+		foreach (var p in issues)
+		{
+			if (allIssues) text.AppendLine();
+			text.AppendLine($"### {p.DisplayName}");
+			if (p.Mod != null) text.AppendLine($"**Mod:** {ModName(p)}");
+			if (p.HasPath) text.AppendLine($"**Location:** `{p.RelativePath}`  ");
+
+			text.AppendLine($"**Summary:** {RichText.ToDiscord(p.Summary)}  ");
+			text.AppendLine(
+				$"**Solution:** {(p.Solution is null ? "No solution suggestion.  " : RichText.ToDiscord(p.Solution))}  ");
+			if (p.Url is { } url) text.AppendLine($"<{url}>");
+		}
+
+		return text.ToString().TrimEnd();
+	}
+
+	/// <summary>Copies details of every issue in the selected group, as a .md file to paste into Discord.</summary>
+	[RelayCommand]
+	private async Task CopyFileForDiscord()
+	{
+		if (GetDetailsForDiscord(true) is not { } text) return;
+
+		if (!await _clipboard.SetFileAsync("cm-toolkit-results.md", new UTF8Encoding(false).GetBytes(text)))
+			StatusText = "Could not copy the file to the clipboard.";
+	}
+
+	/// <summary>Saves all results as a standalone page that looks like this tab.</summary>
+	[RelayCommand]
+	private async Task ExportHtml()
+	{
+		if (_problems.Count == 0) return;
+
+		var path = await _dialogs.PickHtmlToSaveAsync("CM Toolkit Scan Results.html");
+		if (path == null) return;
+
+		try
+		{
+			await File.WriteAllTextAsync(path, HtmlReport.Build(_problems, ModName, _session.GameName),
+				new UTF8Encoding(false));
+			_shell.Reveal(path);
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			Log.Error("Scanner: could not export HTML", e);
+			StatusText = $"Export failed: {e.Message}";
+		}
 	}
 
 	[RelayCommand]
@@ -214,6 +299,18 @@ public partial class TabScannerViewModel : ViewModelBase
 	private async Task CopyDetails()
 	{
 		if (GetDetails() is { } details) await _clipboard.SetTextAsync(details);
+	}
+
+	[RelayCommand]
+	private async Task CopyDetailsForNexus()
+	{
+		if (GetDetailsForNexus() is { } details) await _clipboard.SetTextAsync(details);
+	}
+
+	[RelayCommand]
+	private async Task CopyDetailsForDiscord()
+	{
+		if (GetDetailsForDiscord() is { } details) await _clipboard.SetTextAsync(details);
 	}
 
 	[RelayCommand]
