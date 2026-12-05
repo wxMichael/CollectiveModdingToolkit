@@ -19,6 +19,7 @@
  */
 
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using CollectiveModdingToolkit.Managers;
@@ -69,7 +70,8 @@ public sealed partial class GameSession : ObservableObject
 		catch (Exception e)
 		{
 			Log.Error("Initial load failed", e);
-			ErrorReporter.Current.Critical(e.GetType(), e.ToString());
+			ReportLoadFailure(e);
+			CanRefresh = true;
 		}
 
 		Log.Debug("Session: waiting for hardware detection");
@@ -133,9 +135,14 @@ public sealed partial class GameSession : ObservableObject
 		catch (Exception e)
 		{
 			Log.Error("Refresh failed", e);
-			ErrorReporter.Current.Critical(e.GetType(), e.ToString());
+			ReportLoadFailure(e);
+			CanRefresh = true;
 		}
 
 		await computerTask;
 	}
+
+	private static void ReportLoadFailure(Exception e) =>
+		ErrorReporter.Current.Critical(e.GetType(),
+			e is DirectoryNotFoundException or FileNotFoundException ? e.Message : e.ToString());
 }

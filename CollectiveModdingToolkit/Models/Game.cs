@@ -76,30 +76,16 @@ public partial class Game : ObservableObject
 		Log.Debug($"Game: loading {name} via {manager.AppName}");
 
 		BA2Suffixes = [.. DefaultBA2Suffixes]; // TODO: Remove
-		var gamePath = FindGamePath(manager);
-		if (gamePath == null)
-		{
-			ErrorReporter.Current.Critical(typeof(DirectoryNotFoundException), "Fallout 4 install folder.");
-			return;
-		}
-
+		var gamePath = FindGamePath(manager) ?? throw new DirectoryNotFoundException("Fallout 4 install folder.");
 		Log.Debug($"Game: install folder is {gamePath}");
 		GamePath = gamePath;
-		DataPath = Path.Combine(GamePath, "Data");
+		DataPath = Path.Combine(gamePath, "Data");
 		F4SEPath = Path.Combine(DataPath, "F4SE", "Plugins");
 
-		if (!Directory.Exists(GamePath))
-		{
-			ErrorReporter.Current.Critical(typeof(DirectoryNotFoundException), GamePath);
-			return;
-		}
+		if (!Directory.Exists(gamePath)) throw new DirectoryNotFoundException(gamePath);
 
-		var mainExePath = Path.Combine(GamePath, Binary.MainExeName);
-		if (!File.Exists(mainExePath))
-		{
-			ErrorReporter.Current.Critical(typeof(FileNotFoundException), mainExePath);
-			return;
-		}
+		var mainExePath = Path.Combine(gamePath, Binary.MainExeName);
+		if (!File.Exists(mainExePath)) throw new FileNotFoundException(mainExePath);
 
 		// From here on, problems are recorded and the app carries on with whatever it can still inspect.
 		var hasData = Directory.Exists(DataPath);
@@ -156,7 +142,7 @@ public partial class Game : ObservableObject
 
 	public IModManager Manager { get; }
 
-	[ObservableProperty] public partial string GamePath { get; set; } = string.Empty;
+	public string GamePath { get; }
 	[ObservableProperty] public partial string GameVersion { get; set; } = string.Empty;
 	[ObservableProperty] public partial string Source { get; set; } = string.Empty;
 
@@ -171,8 +157,8 @@ public partial class Game : ObservableObject
 	/// <summary>Why the F4SE tab has nothing to show, or null if it has DLLs to list.</summary>
 	public string? F4SEMessage { get; private set; }
 
-	public string DataPath { get; } = string.Empty;
-	public string F4SEPath { get; } = string.Empty;
+	public string DataPath { get; }
+	public string F4SEPath { get; }
 	public string Language { get; private set; } = "en";
 
 	public SortedSet<string> ArchivesINI { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -492,7 +478,6 @@ public partial class Game : ObservableObject
 
 		foreach (var filePath in pluginFiles)
 		{
-			// TODO: Get mod name from meta.ini
 			var fileName = Path.GetFileName(filePath);
 			var fileExt = Path.GetExtension(fileName);
 			if (fileExt == string.Empty) continue;
