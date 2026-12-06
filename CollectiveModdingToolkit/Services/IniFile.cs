@@ -24,6 +24,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using IniParser;
 using IniParser.Exceptions;
 using IniParser.Model;
@@ -36,8 +37,11 @@ namespace CollectiveModdingToolkit.Services;
 ///     A parsed INI file. Section and key names are case-insensitive.
 ///     Several files can be layered, later ones overriding earlier ones.
 /// </summary>
-public sealed class IniFile : ISettingsFile
+public sealed partial class IniFile : ISettingsFile
 {
+	[GeneratedRegex(@"^\s*[;#](.*)")]
+	private static partial Regex CommentRegex { get; }
+
 	private static readonly IniParserConfiguration ParserConfig = new()
 	{
 		AllowCreateSectionsOnFly = true,
@@ -46,6 +50,7 @@ public sealed class IniFile : ISettingsFile
 		AllowKeysWithoutSection = true,
 		AssigmentSpacer = string.Empty,
 		CaseInsensitive = true, // Tested in Fallout 4
+		CommentRegex = CommentRegex,
 		SkipInvalidLines = false, // Collected in parser.Errors
 		ThrowExceptionsOnError = false,
 	};
