@@ -187,8 +187,12 @@ public static partial class Scanner
 		if (options.OverviewIssues) problems.AddRange(game.Problems);
 
 		if (options.GameSettings)
+		{
 			foreach (var file in game.SettingsFiles)
 				ReportSettingsIssues(file, problems, null);
+
+			CheckGameSettings(game, problems);
+		}
 
 		try
 		{
