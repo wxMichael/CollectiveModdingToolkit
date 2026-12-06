@@ -189,11 +189,13 @@ public partial class Game
 
 				if (isF4SE)
 					AddProblem(ProblemType.FileNotFound, Severity.Medium,
-						$"{binary.Name} was not found, so F4SE is not installed.", binary.PathFull,
-						solution: $"Install F4SE for {GameVersion}.", url: UrlF4SE);
+						$"[accent]{binary.Name}[/accent] was not found, so [bad]F4SE is not installed[/bad].",
+						binary.PathFull,
+						solution: $"[accent]Install F4SE[/accent] for {GameVersion}.", url: UrlF4SE);
 				else
 					AddProblem(ProblemType.FileNotFound, Severity.Critical,
-						$"{binary.Name} is a base game file but was not found.", binary.PathFull,
+						$"[accent]{binary.Name}[/accent] is a base game file but was [bad]not found[/bad].",
+						binary.PathFull,
 						solution: SolutionVerify, solutionType: SolutionType.VerifyFiles);
 
 				continue;
@@ -220,14 +222,14 @@ public partial class Game
 			AddProblem(
 				ProblemType.WrongVersion,
 				optionalTool ? Severity.Low : Severity.Medium,
-				$"{binary.Name} {binary.Version} is {what}, but your game is {GameVersion}.",
+				$"[accent]{binary.Name}[/accent] v{binary.Version} is [bad]{what}[/bad], but your game is [accent]{GameVersion}[/accent].",
 				binary.RealPath,
 				binary.Mod,
 				isF4SE
-					? $"Install the F4SE version for {GameVersion} or use the Downgrader."
+					? $"[accent]Install[/accent] the F4SE version for [accent]{GameVersion}[/accent] or use the [accent]Downgrader[/accent]."
 					: supportedByDowngrader
-						? "Use the Downgrader to switch versions."
-						: "Update your game or verify its files.",
+						? "Use the [accent]Downgrader[/accent] to switch versions."
+						: "[accent]Update[/accent] your game or [accent]verify[/accent] its files.",
 				url: isF4SE ? UrlF4SE : null);
 		}
 	}
