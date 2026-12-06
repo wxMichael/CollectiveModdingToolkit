@@ -392,6 +392,7 @@ public partial class Game : ObservableObject
 	{
 		ModulesEnabled.Clear();
 		ModulesLoadOrder.Clear();
+		_pluginInis = null;
 
 		foreach (var moduleName in GameMasters) EnableModule(moduleName);
 
