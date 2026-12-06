@@ -21,6 +21,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.IO;
+using CollectiveModdingToolkit.Controls;
 using CollectiveModdingToolkit.Models.FileTypes;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -171,8 +172,14 @@ public class ProblemInfo : ObservableObject
 	/// <summary>Short name of the kind of problem, e.g. "File Not Found".</summary>
 	public string Problem { get; }
 
+	/// <summary><see cref="Problem" /> without markup tags.</summary>
+	public string ProblemPlain => RichText.Strip(Problem);
+
 	/// <summary>Longer explanation of this specific problem.</summary>
-	public string Summary { get; private set; }
+	public string Summary { get; }
+
+	/// <summary><see cref="Summary" /> without markup tags.</summary>
+	public string SummaryPlain => RichText.Strip(Summary);
 
 	public string FileName { get; } = string.Empty;
 	public string FullPath { get; } = string.Empty;
@@ -184,7 +191,10 @@ public class ProblemInfo : ObservableObject
 	public string? Mod { get; private set; }
 
 	/// <summary>What the user can do about it.</summary>
-	public string? Solution { get; private set; }
+	public string? Solution { get; }
+
+	/// <summary><see cref="Solution" /> without markup tags.</summary>
+	public string? SolutionPlain => Solution == null ? null : RichText.Strip(Solution);
 
 	public SolutionType SolutionType { get; private set; }
 
