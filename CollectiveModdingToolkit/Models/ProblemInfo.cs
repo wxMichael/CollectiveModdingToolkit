@@ -95,6 +95,7 @@ public enum ProblemType
 	TextureExtraData,
 	TextureName,
 	FileCopy,
+	IncompatibleMod,
 }
 
 /// <summary>What kind of fix a problem suggests. The text itself is in <see cref="ProblemInfo.Solution" />.</summary>
@@ -109,6 +110,7 @@ public enum SolutionType
 	DownloadMod,
 	VerifyFiles,
 	UnknownFormat,
+	RemoveMod,
 }
 
 /// <summary>

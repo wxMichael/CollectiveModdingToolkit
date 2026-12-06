@@ -289,6 +289,19 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					           ctrl:Status.Level="{Binding AddressLibraryStatus}"
 					           ToolTip.Tip="{Binding AddressLibraryTip}" />
 				</Grid>
+
+				<Grid ColumnDefinitions="*,Auto"
+				      IsVisible="{Binding BASSPath, Converter={x:Static ObjectConverters.IsNotNull}}">
+					<TextBlock Grid.Column="0"
+					           Text="BackportedBA2Support:"
+					           HorizontalAlignment="Right" />
+					<TextBlock Grid.Column="1"
+					           MinWidth="95"
+					           Padding="5,0,0,0"
+					           Text="{Binding BASSText}"
+					           ctrl:Status.Level="{Binding BASSStatus}"
+					           ToolTip.Tip="{Binding BASSTip}" />
+				</Grid>
 			</StackPanel>
 		</ctrl:GroupBox>
 
@@ -642,17 +655,17 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 											<Run Text="{Binding SeverityMark}" />
 										</Span>
 										<Bold>
-											<Run Text="{Binding Problem}" />
+											<Run Text="{Binding ProblemPlain}" />
 										</Bold>
 									</TextBlock>
 
 									<TextBlock Classes="Readable"
 									           TextWrapping="Wrap"
-									           Text="{Binding Summary}" />
+									           Text="{Binding SummaryPlain}" />
 
 									<TextBlock Classes="Readable Neutral"
 									           TextWrapping="Wrap"
-									           Text="{Binding Solution}"
+									           Text="{Binding SolutionPlain}"
 									           IsVisible="{Binding Solution, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
 									<StackPanel Orientation="Horizontal"

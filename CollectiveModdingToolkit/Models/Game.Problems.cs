@@ -34,6 +34,7 @@ namespace CollectiveModdingToolkit.Models;
 public partial class Game
 {
 	private const string UrlAddressLibrary = "https://www.nexusmods.com/fallout4/mods/47327";
+	private const string UrlBASS = "https://www.nexusmods.com/fallout4/mods/81859";
 	private const string UrlEslGuide = "https://themidnightride.moddinglinked.com/esl.html";
 	private const string UrlF4SE = "https://www.nexusmods.com/fallout4/mods/42147";
 
@@ -69,6 +70,19 @@ public partial class Game
 
 	/// <summary>Only shown when it's missing.</summary>
 	public string? AddressLibraryTip => AddressLibraryFound ? null : "Address Library is required for many F4SE mods.";
+
+	/// <summary>
+	///     Backported Archive2 Support System's DLL file, or null if not found or the game's version couldn't be
+	///     determined.
+	/// </summary>
+	public string? BASSPath { get; private set; }
+
+	public bool BASSFound { get; private set; }
+	public string BASSText => BASSFound ? "Installed" : "Not Found";
+	public StatusLevel BASSStatus => BASSFound == IsOG ? StatusLevel.Good : StatusLevel.Bad;
+
+	/// <summary>Only shown when it's missing and needed or found and not needed.</summary>
+	public string? BASSTip { get; private set; }
 
 	private void AddProblem(
 		ProblemType type,
@@ -108,9 +122,13 @@ public partial class Game
 	{
 		foreach (var (name, check) in new (string, Action)[]
 		         {
-			         ("mod manager", CheckModManager), ("game version", CheckGameVersion),
-			         ("binaries", CheckBinaries), ("address library", CheckAddressLibrary),
-			         ("archives", CheckArchives), ("modules", CheckModules),
+			         ("mod manager", CheckModManager),
+			         ("game version", CheckGameVersion),
+			         ("binaries", CheckBinaries),
+			         ("address library", CheckAddressLibrary),
+			         ("backported archive2 support system", CheckBASS),
+			         ("archives", CheckArchives),
+			         ("modules", CheckModules),
 		         })
 			try
 			{
@@ -238,6 +256,45 @@ public partial class Game
 			solution: "Download and install Address Library for F4SE Plugins.",
 			solutionType: SolutionType.DownloadMod,
 			url: UrlAddressLibrary);
+	}
+
+	private void CheckBASS()
+	{
+		BASSPath = null;
+		BASSFound = false;
+		BASSTip = null;
+		if (!Directory.Exists(F4SEPath)) return;
+
+		const string fileName = "BackportedBA2Support.dll";
+		BASSPath = Path.Combine(F4SEPath, fileName);
+		BASSFound = FileExistsInGame(BASSPath);
+		;
+		if (IsOG == BASSFound) return;
+
+		if (IsOG)
+		{
+			BASSTip = $"Backported Archive2 Support System (BASS) is required for {GameVersion}.";
+			AddProblem(
+				ProblemType.FileNotFound,
+				Severity.Critical,
+				$"Backported Archive2 Support System ({fileName}) was [bad]not found[/bad]. It is [accent]required[/accent] when playing a downgraded game.",
+				BASSPath,
+				solution: "[accent]Download and install[/accent] Backported Archive2 Support System (BASS).",
+				solutionType: SolutionType.DownloadMod,
+				url: UrlBASS);
+		}
+		else
+		{
+			BASSTip = $"Backported Archive2 Support System (BASS) is incompatible with {GameVersion}.";
+			AddProblem(
+				ProblemType.IncompatibleMod,
+				Severity.Critical,
+				$"Backported Archive2 Support System ({fileName}) is installed. This mod is only for downgraded games and is incompatible with {GameVersion}.",
+				BASSPath,
+				solution: "[accent]Uninstall[/accent] Backported Archive2 Support System (BASS).",
+				solutionType: SolutionType.RemoveMod,
+				url: UrlBASS);
+		}
 	}
 
 	private void CheckArchives()
