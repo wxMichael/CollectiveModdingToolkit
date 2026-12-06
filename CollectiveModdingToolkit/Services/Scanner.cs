@@ -47,22 +47,24 @@ public sealed record ScanOptions(
 	bool BaseGame,
 	bool DLC,
 	bool CC,
+	bool GameSettings,
+	bool ModSettings,
 	ImmutableHashSet<ProblemType> DisabledProblems,
 	ImmutableHashSet<string> DisabledJunk)
 {
 	/// <summary>True if any option needs the Data folder walked. Overview Issues and Race Subgraphs don't.</summary>
 	public bool NeedsFileWalk =>
 		WrongFormat || LoosePrevis || JunkFiles || ProblemOverrides || TextureIssues || MaterialIssues ||
-		BestPractices;
+		BestPractices || ModSettings;
 
-	public bool Any => OverviewIssues || NeedsFileWalk || RaceSubgraphs;
+	public bool Any => OverviewIssues || NeedsFileWalk || RaceSubgraphs || GameSettings;
 
 	public static ScanOptions FromSettings(AppSettings s) =>
 		new(
 			s.ScanOverviewIssues, s.ScanWrongFormat, s.ScanLoosePrevis, s.ScanJunkFiles, s.ScanProblemOverrides,
 			s.ScanRaceSubgraphs, s.ScanTextureIssues,
 			s.ScanMaterialIssues, s.ScanBestPractices, s.ScanReadArchives,
-			s.ScanBaseGame, s.ScanDLC, s.ScanCC, s.ScanDisabledProblems,
+			s.ScanBaseGame, s.ScanDLC, s.ScanCC, s.ScanGameSettings, s.ScanModSettings, s.ScanDisabledProblems,
 			s.ScanDisabledJunk);
 }
 
@@ -137,6 +139,9 @@ public static partial class Scanner
 		.. Enumerable.Range(1, 16).Select(i => $"dlcultrahighresolution - textures{i:00}.ba2"),
 	];
 
+	/// <summary>Top-level Data folders whose loose .ini and .toml files are mod settings. Lowercase.</summary>
+	private static readonly HashSet<string> ModSettingsFolders = ["f4se", "mcm"];
+
 	/// <summary>Names Windows (" - Copy", " - Copy (2)", " (2)") and macOS (" copy", " copy 2") give copies.</summary>
 	[GeneratedRegex(@" - copy( \(\d+\))?$| copy( \d+)?$| \(\d+\)$", RegexOptions.IgnoreCase)]
 	private static partial Regex CopyNameRegex();
@@ -181,6 +186,10 @@ public static partial class Scanner
 
 		if (options.OverviewIssues) problems.AddRange(game.Problems);
 
+		if (options.GameSettings)
+			foreach (var file in game.SettingsFiles)
+				ReportSettingsIssues(file, problems, null);
+
 		try
 		{
 			ScanFiles(game, options, problems, progress, token);
@@ -203,6 +212,49 @@ public static partial class Scanner
 		if (!options.DisabledProblems.IsEmpty) problems.RemoveAll(p => options.DisabledProblems.Contains(p.Type));
 
 		return problems;
+	}
+
+	/// <summary>
+	///     Reports invalid syntax found while reading a settings file.
+	/// </summary>
+	internal static void ReportSettingsIssues(ISettingsFile file, List<ProblemInfo> problems, string? mod,
+		string? basePath = null)
+	{
+		foreach (var issue in file.Issues)
+			problems.Add(new ProblemInfo(
+				ProblemType.Configuration,
+				Severity.Low,
+				$"{Path.GetFileName(issue.Path)} has invalid syntax{(issue.Line is { } n ? $" on line {n}" : string.Empty)}"
+				+ $"{(string.IsNullOrWhiteSpace(issue.Text) ? string.Empty : $": {issue.Text.Trim()}")}",
+				issue.Path,
+				basePath,
+				mod,
+				"Fix or remove the line."));
+	}
+
+	/// <summary>
+	///     Whether a file directly in Data is an INI named after an enabled plugin (Plugin.ini for Plugin.esp).
+	/// </summary>
+	private static bool IsPluginIni(Func<string, bool> enabled, string fileName)
+	{
+		if (!fileName.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)) return false;
+
+		var stem = Stem(fileName);
+		return enabled($"{stem}.esp") || enabled($"{stem}.esm") || enabled($"{stem}.esl");
+	}
+
+	/// <summary>
+	///     Reports invalid syntax in a loose mod settings file (.ini or .toml).
+	/// </summary>
+	private static void ScanModSettingsFile(ScanContext c, Entry entry, string fileName)
+	{
+		if (!fileName.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) &&
+		    !fileName.EndsWith(".toml", StringComparison.OrdinalIgnoreCase))
+			return;
+
+		var path = GetSourcePath(c.Manager, entry);
+		if (ISettingsFile.Open(path) is { } file)
+			ReportSettingsIssues(file, c.Problems, GetMod(c.Manager, entry), GetBasePath(c.Game, entry, path));
 	}
 
 	private static void ScanFiles(Game game, ScanOptions options, List<ProblemInfo> problems,
@@ -281,6 +333,12 @@ public static partial class Scanner
 			}
 
 			ScanFile(context, entry, entry.Relative, files.ContainsKey, reportedFolders, null);
+
+			if (options.ModSettings &&
+			    (root != null
+				    ? ModSettingsFolders.Contains(root)
+				    : IsPluginIni(game.ModulesEnabled.Contains, parts[^1])))
+				ScanModSettingsFile(context, entry, parts[^1]);
 
 			// Only archives directly in Data are loaded by the game.
 			var fileName = parts[^1];

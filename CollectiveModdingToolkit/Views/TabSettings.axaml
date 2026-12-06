@@ -132,6 +132,14 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					<ctrl:SettingOption Header="Include findings from the Overview Tab"
 					                    IsChecked="{Binding Settings.ScanOverviewIssues}" />
 
+					<ctrl:SettingOption Header="Game Settings Issues"
+					                    IsChecked="{Binding Settings.ScanGameSettings}"
+					                    Description="INI settings which are invalid, set in the wrong file, or have values which cause problems." />
+
+					<ctrl:SettingOption Header="Mod Settings Issues"
+					                    IsChecked="{Binding Settings.ScanModSettings}"
+					                    Description="Mod settings which conflict or cause problems." />
+
 					<ctrl:GroupBox Header="Scan Categories">
 						<StackPanel Orientation="Vertical"
 						            VerticalAlignment="Top"
