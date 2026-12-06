@@ -236,9 +236,9 @@ public partial class Game
 
 	private void CheckAddressLibrary()
 	{
-		AddressLibraryFound = false;
 		AddressLibraryPath = null;
-		if (!Directory.Exists(DataPath)) return;
+		AddressLibraryFound = false;
+		if (!Directory.Exists(F4SEPath)) return;
 
 		// Address Library uses one file per game version, e.g. version-1-11-240-0.bin
 		var exe = Binaries.FirstOrDefault(b => b.Name.Equals(Binary.MainExeName, StringComparison.OrdinalIgnoreCase));
