@@ -52,7 +52,10 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 						<LineBreak />
 						<Run Text="{Binding Errors.Message}" />
 					</TextBlock>
-					<Button Content="Exit" HorizontalAlignment="Right" Click="Button_Click_Exit" />
+					<StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+						<Button Content="Copy" Command="{Binding CopyErrorCommand}" />
+						<Button Content="Exit" Click="Button_Click_Exit" />
+					</StackPanel>
 				</StackPanel>
 			</Border>
 		</dialogHost:DialogHost.DialogContent>

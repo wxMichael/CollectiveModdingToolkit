@@ -22,6 +22,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using CollectiveModdingToolkit.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CollectiveModdingToolkit.ViewModels;
 
@@ -34,6 +35,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 	/// <summary>Index of the Settings tab in the window's tab strip.</summary>
 	private const int SettingsTabIndex = 7;
 
+	private readonly IClipboardService _clipboard;
+
 	/// <summary>Also used by the XAML previewer.</summary>
 	public MainWindowViewModel() : this(new ShellService(), new ClipboardService(), new DialogService())
 	{
@@ -41,6 +44,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
 	public MainWindowViewModel(IShellService shell, IClipboardService clipboard, IDialogService dialogs)
 	{
+		_clipboard = clipboard;
 		Session = new GameSession();
 		Update = new UpdateViewModel(shell);
 		Overview = new OverviewViewModel(Session, shell);
@@ -87,6 +91,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 	public static ErrorReporter Errors => ErrorReporter.Current;
 
 	public static string WindowTitle => AppInfo.WindowTitle;
+
+	[RelayCommand]
+	private Task CopyErrorAsync() => _clipboard.SetTextAsync(Errors.Message);
 
 	private void EditMaterial(string path)
 	{
