@@ -30,11 +30,7 @@ using CollectiveModdingToolkit.Managers;
 using CollectiveModdingToolkit.Models.FileTypes;
 using CollectiveModdingToolkit.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
-using IniParser;
 using IniParser.Exceptions;
-using IniParser.Model;
-using IniParser.Model.Configuration;
-using IniParser.Parser;
 using Microsoft.Win32;
 
 namespace CollectiveModdingToolkit.Models;
@@ -42,17 +38,6 @@ namespace CollectiveModdingToolkit.Models;
 public partial class Game : ObservableObject
 {
 	private static readonly string[] DefaultBA2Suffixes = ["main", "textures", "voices_en"];
-
-	private static readonly IniParserConfiguration IniParserConfig = new()
-	{
-		AllowCreateSectionsOnFly = true,
-		AllowDuplicateKeys = true,
-		AllowDuplicateSections = true,
-		AllowKeysWithoutSection = true,
-		AssigmentSpacer = string.Empty,
-		CaseInsensitive = true,
-		SkipInvalidLines = true,
-	};
 
 	private static readonly string[] ModuleExtensions = [".esm", ".esl", ".esp"];
 
@@ -146,7 +131,7 @@ public partial class Game : ObservableObject
 	[ObservableProperty] public partial string GameVersion { get; set; } = string.Empty;
 	[ObservableProperty] public partial string Source { get; set; } = string.Empty;
 
-	public ObservableCollection<DLL> Dlls { get; set; } = [];
+	public ObservableCollection<DLL> Dlls { get; set; }
 	public ObservableCollection<Binary> Binaries { get; set; } = [];
 	public ObservableCollection<Binary> BinariesGame { get; set; } = [];
 	public ObservableCollection<Binary> BinariesCK { get; set; } = [];
@@ -231,8 +216,19 @@ public partial class Game : ObservableObject
 	public static int MaxModulesLight { get; } = 4096;
 	public static int TotalModulesMax { get; } = MaxModulesFull + MaxModulesLight;
 
-	private IniData? Config { get; set; }
-	private IniData? Prefs { get; set; }
+	private IniFile? Config { get; set; }
+	private IniFile? Prefs { get; set; }
+
+	/// <summary>The game INIs that were read. Check <see cref="ISettingsFile.Issues" /> for invalid syntax.</summary>
+	internal IEnumerable<ISettingsFile> SettingsFiles =>
+		(Config?.Layers ?? []).Concat(Prefs?.Layers ?? []);
+
+	/// <summary>
+	///     One game INI on its own, without the layers above it.
+	///     Null if it doesn't exist or wasn't read.
+	/// </summary>
+	internal IniFile? GetGameIni(string fileName) =>
+		Config?.GetLayer(fileName) ?? Prefs?.GetLayer(fileName);
 
 	/// <summary>Whether a plugin (or archive base name) is one of the base game's masters.</summary>
 	internal static bool IsBaseGameName(string name) =>
@@ -298,7 +294,6 @@ public partial class Game : ObservableObject
 	{
 		Config = null;
 		Prefs = null;
-		FileIniDataParser parser = new(new IniDataParser(IniParserConfig));
 		var iniPath = Path.Combine(path, "Fallout4.ini");
 		var iniCustomPath = Path.Combine(path, "Fallout4Custom.ini");
 		var iniPrefsPath = Path.Combine(path, "Fallout4Prefs.ini");
@@ -308,10 +303,9 @@ public partial class Game : ObservableObject
 		{
 			if (File.Exists(iniPath))
 			{
-				Config = parser.ReadFile(iniPath, Encoding.UTF8);
-				if (File.Exists(iniCustomPath)) Config.Merge(parser.ReadFile(iniCustomPath));
+				Config = IniFile.ReadLayered(iniPath, iniCustomPath);
 
-				if (!Config.Sections.ContainsSection("Archive"))
+				if (Config?.HasSection("Archive") != true)
 					AddProblem(ProblemType.Configuration, Severity.Medium,
 						"The [Archive] section is missing from your game INIs. Base game archives can't be detected, so archive counts will be inaccurate.",
 						iniPath, solution: runLauncher);
@@ -324,7 +318,7 @@ public partial class Game : ObservableObject
 			}
 
 			if (File.Exists(iniPrefsPath))
-				Prefs = parser.ReadFile(iniPrefsPath);
+				Prefs = IniFile.Read(iniPrefsPath);
 			else
 				AddProblem(ProblemType.FileNotFound, Severity.Low,
 					"Fallout4Prefs.ini was not found.",
@@ -341,7 +335,7 @@ public partial class Game : ObservableObject
 		}
 
 		BA2Suffixes = [.. DefaultBA2Suffixes];
-		var lang = Config?["General"]["sLanguage"];
+		var lang = Config?.Get("General", "sLanguage");
 		// TODO: Test if empty string is valid
 		if (string.IsNullOrEmpty(lang))
 		{
@@ -372,7 +366,6 @@ public partial class Game : ObservableObject
 			{
 				ExeVersion = F4SERuntime.Pack(binary.Version);
 				GameVersion = binary.GameVersion;
-				// An unknown version isn't fatal: it's reported, and the rest of the checks still run.
 				binary.IsGood = GameVersion != Models.GameVersion.Unknown;
 			}
 			else
@@ -486,11 +479,9 @@ public partial class Game : ObservableObject
 
 			if (fileExtLower != ".dll") continue;
 
-			// Microsoft debug interface access DLLs that some plugins ship with. They are never F4SE plugins.
 			if (fileName.StartsWith("msdia", StringComparison.OrdinalIgnoreCase)) continue;
 
 			DLL dll = new(fileName, filePath, Manager.Resolve(filePath));
-			//Console.WriteLine(dll.PathRelative);
 			Dlls.Add(dll);
 			DllsWinning.TryAdd(fileName, dll);
 			// TODO: Check if already present and add to DllsLosing
@@ -603,7 +594,7 @@ public partial class Game : ObservableObject
 			         "sResourceStartUpArchiveList",
 		         })
 		{
-			var archives = Config?["Archive"][list];
+			var archives = Config?.Get("Archive", list);
 			if (archives == null || archives.Trim() == string.Empty) continue;
 
 			foreach (var archiveName in archives.Split(',',
@@ -613,8 +604,8 @@ public partial class Game : ObservableObject
 		}
 
 		// TODO: Test with custom Nvflex BA2
-		// bNVFlexEnable lives in Fallout4Prefs.ini, not Fallout4.ini.
-		if ((Prefs?["NVFlex"]["bNVFlexEnable"] ?? Config?["NVFlex"]["bNVFlexEnable"]) == "1")
+		// bNVFlexEnable is in Fallout4Prefs.ini, not Fallout4.ini.
+		if ((Prefs?.Get("NVFlex", "bNVFlexEnable") ?? Config?.Get("NVFlex", "bNVFlexEnable")) == "1")
 			if (ArchivesINI.Add("Fallout4 - Nvflex.ba2"))
 				iniOrder.Add("Fallout4 - Nvflex.ba2");
 

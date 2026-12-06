@@ -68,6 +68,7 @@
 		<PackageReference Include="Semi.Avalonia.ColorPicker" Version="12.2.0-beta1" />
 		<PackageReference Include="Semi.Avalonia.DataGrid" Version="12.2.0-beta1" />
 		<PackageReference Include="System.IO.Hashing" Version="11.0.0" />
+		<PackageReference Include="Tomlyn" Version="2.11.1" />
 	</ItemGroup>
 
 	<ItemGroup>
