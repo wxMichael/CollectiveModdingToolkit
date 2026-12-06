@@ -458,7 +458,7 @@ public partial class Game : ObservableObject
 
 	private void GetDllLists()
 	{
-		Dlls.Clear();
+		DllsWinning.Clear();
 		List<string> pluginFiles = [.. EnumerateDataFiles(Path.Combine("F4SE", "Plugins"))];
 		if (pluginFiles.Count == 0 && !Directory.Exists(F4SEPath))
 		{
@@ -483,7 +483,6 @@ public partial class Game : ObservableObject
 			if (fileName.StartsWith("msdia", StringComparison.OrdinalIgnoreCase)) continue;
 
 			DLL dll = new(fileName, filePath, Manager.Resolve(filePath));
-			Dlls.Add(dll);
 			DllsWinning.TryAdd(fileName, dll);
 			// TODO: Check if already present and add to DllsLosing
 		}
