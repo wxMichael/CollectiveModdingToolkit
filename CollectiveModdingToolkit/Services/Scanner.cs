@@ -335,9 +335,9 @@ public static partial class Scanner
 			ScanFile(context, entry, entry.Relative, files.ContainsKey, reportedFolders, null);
 
 			if (options.ModSettings &&
-			    (root != null
-				    ? ModSettingsFolders.Contains(root)
-				    : IsPluginIni(game.ModulesEnabled.Contains, parts[^1])))
+			    (root == null
+				    ? IsPluginIni(game.ModulesEnabled.Contains, parts[^1])
+				    : ModSettingsFolders.Contains(root)))
 				ScanModSettingsFile(context, entry, parts[^1]);
 
 			// Only archives directly in Data are loaded by the game.
@@ -360,6 +360,8 @@ public static partial class Scanner
 
 			if (!whitelisted && !archivesEnabled.Contains(fileName)) CheckArchiveName(context, entry, fileName);
 		}
+
+		if (options.ModSettings) CheckModSettings(context);
 	}
 
 	/// <summary>Which of a texture's format problems the scan reports on the texture. See <see cref="TextureCoverage" />.</summary>
