@@ -47,14 +47,14 @@ public static class RichText
 	};
 
 	public static readonly AttachedProperty<string?> MarkupProperty =
-		AvaloniaProperty.RegisterAttached<TextBlock, TextBlock, string?>("Markup");
+		AvaloniaProperty.RegisterAttached<AvaloniaObject, AvaloniaObject, string?>("Markup");
 
 	static RichText() =>
-		MarkupProperty.Changed.AddClassHandler<TextBlock>((tb, e) => Apply(tb, e.NewValue as string));
+		MarkupProperty.Changed.AddClassHandler<AvaloniaObject>((o, e) => Apply(o, e.NewValue as string));
 
-	public static string? GetMarkup(TextBlock t) => t.GetValue(MarkupProperty);
+	public static string? GetMarkup(AvaloniaObject t) => t.GetValue(MarkupProperty);
 
-	public static void SetMarkup(TextBlock t, string? value) => t.SetValue(MarkupProperty, value);
+	public static void SetMarkup(AvaloniaObject t, string? value) => t.SetValue(MarkupProperty, value);
 
 	/// <summary>Remove markup tags, e.g. for logs or clipboard.</summary>
 	public static string Strip(string? markup)
@@ -145,9 +145,16 @@ public static class RichText
 		return html.ToString();
 	}
 
-	private static void Apply(TextBlock tb, string? markup)
+	private static void Apply(AvaloniaObject target, string? markup)
 	{
-		var inlines = tb.Inlines ??= [];
+		InlineCollection inlines;
+		switch (target)
+		{
+			case TextBlock tb: inlines = tb.Inlines ??= []; break;
+			case Span span: inlines = span.Inlines ??= []; break;
+			default: return;
+		}
+
 		inlines.Clear();
 		foreach (var (text, tags) in Parse(markup))
 		{
