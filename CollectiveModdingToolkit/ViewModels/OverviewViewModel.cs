@@ -58,6 +58,14 @@ public partial class OverviewViewModel : GameViewModelBase
 	}
 
 	[RelayCommand]
+	private async Task ApplyFix(ProblemInfo? problem)
+	{
+		if (problem is not { CanApplyFix: true }) return;
+
+		if (Game.ApplyHighDpiFix(problem.FullPath)) await Session.RefreshAsync();
+	}
+
+	[RelayCommand]
 	private void OpenGameFolder()
 	{
 		if (Game is { } game) _shell.OpenFolder(game.GamePath);

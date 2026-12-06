@@ -676,6 +676,12 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 										        IsVisible="{Binding HasPath}"
 										        Command="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).RevealProblemCommand, FallbackValue={x:Null}}"
 										        CommandParameter="{Binding}" />
+										<Button Content="Apply Fix"
+										        Padding="6,0"
+										        ToolTip.Tip="Set High DPI scaling override to Application"
+										        IsVisible="{Binding CanApplyFix}"
+										        Command="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).ApplyFixCommand, FallbackValue={x:Null}}"
+										        CommandParameter="{Binding}" />
 										<Button Content="Open Page"
 										        Padding="6,0"
 										        ToolTip.Tip="{Binding Url}"

@@ -320,6 +320,33 @@ public partial class Game
 		return null;
 	}
 
+	/// <summary>
+	///     Sets "High DPI scaling override: Application" for the exe.
+	///     Returns false if the registry couldn't be written.
+	/// </summary>
+	public static bool ApplyHighDpiFix(string exePath)
+	{
+		try
+		{
+			using var key = Registry.CurrentUser.CreateSubKey(
+				@"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers");
+
+			// Other DPI behaviors conflict with Application.
+			string[] conflicts = ["DPIUNAWARE", "GDIDPISCALING", "HIGHDPIAWARE"];
+			var flags = (key.GetValue(exePath) as string ?? string.Empty)
+				.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+				.Where(f => f != "~" && !conflicts.Contains(f, StringComparer.OrdinalIgnoreCase))
+				.Append("HIGHDPIAWARE");
+			key.SetValue(exePath, "~ " + string.Join(' ', flags), RegistryValueKind.String);
+			return true;
+		}
+		catch (Exception e)
+		{
+			Log.Error("Applying the High DPI setting failed", e);
+			return false;
+		}
+	}
+
 	private void CheckHighDpi()
 	{
 		var scale = GetDpiForSystem() / 96.0;
@@ -338,7 +365,8 @@ public partial class Game
 			$"Display scaling is [accent]{scale:P0}[/accent], but [accent]{Binary.MainExeName}[/accent] doesn't have [bad]High DPI scaling override[/bad] set to [accent]Application[/accent]. The game window may be cut off.",
 			exePath,
 			solution:
-			$"Right-click [accent]{Binary.MainExeName}[/accent] > Properties > Compatibility > [accent]Change high DPI settings[/accent], then check [accent]Override high DPI scaling behavior[/accent] and set it to [accent]Application[/accent].");
+			$"Right-click [accent]{Binary.MainExeName}[/accent] > Properties > Compatibility > [accent]Change high DPI settings[/accent], then check [accent]Override high DPI scaling behavior[/accent] and set it to [accent]Application[/accent].",
+			solutionType: SolutionType.FixHighDpi);
 	}
 
 	private void CheckArchives()

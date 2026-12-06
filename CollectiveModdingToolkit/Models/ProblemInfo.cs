@@ -111,6 +111,7 @@ public enum SolutionType
 	VerifyFiles,
 	UnknownFormat,
 	RemoveMod,
+	FixHighDpi,
 }
 
 /// <summary>
@@ -198,7 +199,9 @@ public class ProblemInfo : ObservableObject
 	/// <summary><see cref="Solution" /> without markup tags.</summary>
 	public string? SolutionPlain => Solution == null ? null : RichText.Strip(Solution);
 
-	public SolutionType SolutionType { get; private set; }
+	public SolutionType SolutionType { get; }
+
+	public bool CanApplyFix => SolutionType == SolutionType.FixHighDpi && HasPath;
 
 	/// <summary>A web page that helps with the solution, e.g. a mod to download.</summary>
 	public string? Url { get; private set; }
