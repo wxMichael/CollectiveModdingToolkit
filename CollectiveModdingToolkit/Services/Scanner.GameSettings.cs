@@ -25,12 +25,15 @@ namespace CollectiveModdingToolkit.Services;
 
 public static partial class Scanner
 {
+	private const string UrlWeaponDebrisCrashFix = "https://www.nexusmods.com/fallout4/mods/48078";
+
 	/// <summary>
 	///     Checks the values of settings in the game's INIs. Syntax errors are reported separately.
 	/// </summary>
 	private static void CheckGameSettings(Game game, List<ProblemInfo> problems)
 	{
 		CheckPrevisibines(game, problems);
+		CheckNVFlex(game, problems);
 	}
 
 	private static void CheckPrevisibines(Game game, List<ProblemInfo> problems)
@@ -54,5 +57,22 @@ public static partial class Scanner
 				$"[warning]bUsePreCulledObjects={precullValue}[/warning] is not recommended. This is will result in reduced performance as objects will still be rendered when not in view.",
 				precullSource.Path,
 				solution: "[accent]Remove this setting[/accent] or set [accent]bUsePreCulledObjects=1[/accent]."));
+	}
+
+	private static void CheckNVFlex(Game game, List<ProblemInfo> problems)
+	{
+		if (game.DllsWinning.ContainsKey("WeaponDebrisCrashFix.dll")) return;
+
+		if (game.ResolveSetting("NVFlex", "bNVFlexEnable") is
+			    { Source: var source, Value: var value } &&
+		    source.GetBool("NVFlex", "bNVFlexEnable") == true)
+			problems.Add(new ProblemInfo(
+				ProblemType.Configuration,
+				Severity.Medium,
+				$"NVIDIA FleX Weapon Debris is enabled ([warning]bNVFlexEnable={value}[/warning]) but [accent]Weapon Debris Crash Fix[/accent] is [bad]not installed[/bad]. This will likely result in game crashes.",
+				source.Path,
+				solution: "[accent]Install Weapon Debris Crash Fix[/accent] or set [accent]bNVFlexEnable=0[/accent].",
+				solutionType: SolutionType.DownloadMod,
+				url: UrlWeaponDebrisCrashFix));
 	}
 }
