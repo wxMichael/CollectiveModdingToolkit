@@ -24,9 +24,11 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using CollectiveModdingToolkit.Managers;
 using CollectiveModdingToolkit.Models.FileTypes;
 using CollectiveModdingToolkit.Services;
+using Microsoft.Win32;
 
 namespace CollectiveModdingToolkit.Models;
 
@@ -127,6 +129,7 @@ public partial class Game
 			         ("binaries", CheckBinaries),
 			         ("address library", CheckAddressLibrary),
 			         ("backported archive2 support system", CheckBASS),
+			         ("high dpi", CheckHighDpi),
 			         ("archives", CheckArchives),
 			         ("modules", CheckModules),
 		         })
@@ -297,6 +300,45 @@ public partial class Game
 				solutionType: SolutionType.RemoveMod,
 				url: UrlBASS);
 		}
+	}
+
+	[LibraryImport("user32.dll")]
+	private static partial uint GetDpiForSystem();
+
+	/// <summary>
+	///     The compatibility flags Windows has for the exe (Properties > Compatibility), per-user then per-machine.
+	///     Null if none are set.
+	/// </summary>
+	private static string? GetCompatibilityFlags(string exePath)
+	{
+		foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
+		{
+			using var key = hive.OpenSubKey(@"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers");
+			if (key?.GetValue(exePath) is string flags) return flags;
+		}
+
+		return null;
+	}
+
+	private void CheckHighDpi()
+	{
+		var scale = GetDpiForSystem() / 96.0;
+		if (scale <= 1.001) return;
+
+		var exePath = Path.Combine(GamePath, Binary.MainExeName);
+		if (!File.Exists(exePath)) return;
+
+		// "High DPI scaling override: Application" is stored as HIGHDPIAWARE.
+		var flags = GetCompatibilityFlags(exePath);
+		if (flags != null && flags.Contains("HIGHDPIAWARE", StringComparison.OrdinalIgnoreCase)) return;
+
+		AddProblem(
+			ProblemType.Configuration,
+			Severity.Low,
+			$"Display scaling is [accent]{scale:P0}[/accent], but [accent]{Binary.MainExeName}[/accent] doesn't have [bad]High DPI scaling override[/bad] set to [accent]Application[/accent]. The game window may be cut off.",
+			exePath,
+			solution:
+			$"Right-click [accent]{Binary.MainExeName}[/accent] > Properties > Compatibility > [accent]Change high DPI settings[/accent], then check [accent]Override high DPI scaling behavior[/accent] and set it to [accent]Application[/accent].");
 	}
 
 	private void CheckArchives()
