@@ -33,6 +33,7 @@ public static partial class Scanner
 	private static void CheckGameSettings(Game game, List<ProblemInfo> problems)
 	{
 		CheckPrevisibines(game, problems);
+		CheckGrass(game, problems);
 		CheckNVFlex(game, problems);
 	}
 
@@ -55,6 +56,23 @@ public static partial class Scanner
 				$"[warning]bUsePreCulledObjects={precullValue}[/warning] is not recommended. This is will result in reduced performance as objects will still be rendered when not in view.",
 				precullSource.Path,
 				solution: "[accent]Remove this setting[/accent] or set [accent]bUsePreCulledObjects=1[/accent]."));
+	}
+
+	private static void CheckGrass(Game game, List<ProblemInfo> problems)
+	{
+		// TODO: Add default value fallbacks for all game settings
+		var uGridsToLoad = game.ResolveSetting("General", "uGridsToLoad")?.AsInt ?? 5;
+
+		if (game.ResolveSetting("Grass", "iGrassCellRadius") is
+			    { AsInt: { } iGrassCellRadius, Source: var grassSource } &&
+		    iGrassCellRadius != (uGridsToLoad - 1) / 2)
+			problems.Add(new ProblemInfo(
+				ProblemType.Configuration,
+				Severity.Medium,
+				$"[warning]iGrassCellRadius={iGrassCellRadius}[/warning] (with [warning]uGridsToLoad={uGridsToLoad}[/warning]) doesn't use the formula [accent](uGridsToLoad - 1) / 2[/accent]. If set higher, grass will disappear when walking. If set lower, grass will pop in jarringly. Negative values disable grass.",
+				grassSource.Path,
+				solution:
+				"[accent]Set iGrassCellRadius[/accent] to [accent](uGridsToLoad - 1) / 2[/accent], or remove custom values for both."));
 	}
 
 	private static void CheckNVFlex(Game game, List<ProblemInfo> problems)
