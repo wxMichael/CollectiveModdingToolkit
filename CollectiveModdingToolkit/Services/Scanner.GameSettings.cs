@@ -31,6 +31,8 @@ public static partial class Scanner
 
 	private static List<Recommendation> RecommendedSettings =>
 	[
+		new("Archive", "bInvalidateOlderFiles", "bad", "This will prevent loose mod data files from being loaded."),
+		new("Archive", "sResourceDataDirsFinal", "warning", "This may prevent mod files from loading."),
 		new("General", "bUseCombinedObjects", "warning",
 			"This will result in reduced performance, workshop objects not snapping to some floors, and various mesh placement issues."),
 		new("Display", "bUsePreCulledObjects", "warning",
