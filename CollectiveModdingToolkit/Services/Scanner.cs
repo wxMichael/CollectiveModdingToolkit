@@ -49,13 +49,14 @@ public sealed record ScanOptions(
 	bool CC,
 	bool GameSettings,
 	bool ModSettings,
+	bool BadModFiles,
 	ImmutableHashSet<ProblemType> DisabledProblems,
 	ImmutableHashSet<string> DisabledJunk)
 {
 	/// <summary>True if any option needs the Data folder walked. Overview Issues and Race Subgraphs don't.</summary>
 	public bool NeedsFileWalk =>
 		WrongFormat || LoosePrevis || JunkFiles || ProblemOverrides || TextureIssues || MaterialIssues ||
-		BestPractices || ModSettings;
+		BestPractices || ModSettings || BadModFiles;
 
 	public bool Any => OverviewIssues || NeedsFileWalk || RaceSubgraphs || GameSettings;
 
@@ -64,8 +65,8 @@ public sealed record ScanOptions(
 			s.ScanOverviewIssues, s.ScanWrongFormat, s.ScanLoosePrevis, s.ScanJunkFiles, s.ScanProblemOverrides,
 			s.ScanRaceSubgraphs, s.ScanTextureIssues,
 			s.ScanMaterialIssues, s.ScanBestPractices, s.ScanReadArchives,
-			s.ScanBaseGame, s.ScanDLC, s.ScanCC, s.ScanGameSettings, s.ScanModSettings, s.ScanDisabledProblems,
-			s.ScanDisabledJunk);
+			s.ScanBaseGame, s.ScanDLC, s.ScanCC, s.ScanGameSettings, s.ScanModSettings, s.ScanBadModFiles,
+			s.ScanDisabledProblems, s.ScanDisabledJunk);
 }
 
 public static partial class Scanner
@@ -306,7 +307,7 @@ public static partial class Scanner
 		var archivesEnabled = new HashSet<string>(game.ArchivesEnabled, StringComparer.OrdinalIgnoreCase);
 		var readArchives = options.ReadArchives &&
 		                   (options.WrongFormat || options.JunkFiles || options.ProblemOverrides ||
-		                    options.TextureIssues || options.MaterialIssues);
+		                    options.TextureIssues || options.MaterialIssues || options.BadModFiles);
 		if (options.MaterialIssues)
 			context.Textures = TextureLookup.Build(game, files, e => GetSourcePath(manager, e),
 				TextureCoverageFor(options), name => ArchiveTextureCoverage(game, options, readArchives, name),

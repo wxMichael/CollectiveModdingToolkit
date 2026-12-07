@@ -86,6 +86,7 @@ public sealed partial class AppSettings : ObservableObject
 	[ObservableProperty] public partial bool ScanBestPractices { get; set; } = false;
 	[ObservableProperty] public partial bool ScanGameSettings { get; set; } = true;
 	[ObservableProperty] public partial bool ScanModSettings { get; set; } = true;
+	[ObservableProperty] public partial bool ScanBadModFiles { get; set; } = true;
 	[ObservableProperty] public partial bool ScanReadArchives { get; set; } = true;
 	[ObservableProperty] public partial bool ScanBaseGame { get; set; } = false;
 	[ObservableProperty] public partial bool ScanDLC { get; set; } = false;

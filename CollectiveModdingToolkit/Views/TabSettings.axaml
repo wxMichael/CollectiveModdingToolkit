@@ -140,6 +140,10 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					                    IsChecked="{Binding Settings.ScanModSettings}"
 					                    Description="Mod settings which conflict or cause problems." />
 
+					<ctrl:SettingOption Header="Known Broken Mod Files"
+					                    IsChecked="{Binding Settings.ScanBadModFiles}"
+					                    Description="Mod files which are known to cause issues, which may have a fix available." />
+
 					<ctrl:GroupBox Header="Scan Categories">
 						<StackPanel Orientation="Vertical"
 						            VerticalAlignment="Top"

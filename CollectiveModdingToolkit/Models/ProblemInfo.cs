@@ -96,6 +96,7 @@ public enum ProblemType
 	TextureName,
 	FileCopy,
 	IncompatibleMod,
+	BadModFile,
 }
 
 /// <summary>What kind of fix a problem suggests. The text itself is in <see cref="ProblemInfo.Solution" />.</summary>
@@ -347,6 +348,7 @@ public class ProblemInfo : ObservableObject
 			ProblemType.MaterialOptionConflict => "Conflicting Options",
 			ProblemType.Configuration => "Configuration",
 			ProblemType.ScanError => "Scan Error",
+			ProblemType.BadModFile => "Known Broken File",
 			_ => "Problem",
 		};
 	}
