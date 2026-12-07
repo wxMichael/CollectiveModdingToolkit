@@ -29,8 +29,12 @@ Conventions:
 - Scanner: Material Issues: Report materials with both Glowmap and Environment Mapping enabled.
 - Scanner: Report syntax errors in INI and TOML settings files
 - Scanner: Mod Settings: Report Buffout4's ArchiveLimit option being enabled
+- Scanner: Game Settings: Use Bethini Pie's settings data for default INI value fallbacks. Thanks DoubleYou for this excellent resource!
 - Scanner: Game Settings: Report precombines or previs being disabled
+- Scanner: Game Settings: Report bUsePreCreatedSCOL being disabled
+- Scanner: Game Settings: Report improper bInvalidateOlderFiles and sResourceDataDirsFinal
 - Scanner: Game Settings: Report NVFlex enabled without Weapon Debris Crash Fix
+- Scanner: Game Settings: Report iGrassCellRadius not set based on uGridsToLoad
 - Scanner: Known Broken Mod Files: Report HUDCaps' CapsWidget.pex and suggest to download the fix
 
 ### Fixed
