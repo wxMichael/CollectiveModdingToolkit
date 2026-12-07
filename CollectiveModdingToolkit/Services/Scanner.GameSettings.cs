@@ -35,6 +35,7 @@ public static partial class Scanner
 	private static void CheckGameSettings(Game game, List<ProblemInfo> problems)
 	{
 		CheckPrevisibines(game, problems);
+		CheckSCOL(game, problems);
 		CheckGrass(game, problems);
 		CheckNVFlex(game, problems);
 	}
@@ -52,6 +53,15 @@ public static partial class Scanner
 			problems.Add(SettingProblem(game, precullSource,
 				$"[warning]bUsePreCulledObjects={precullValue}[/warning] is not recommended. This is will result in reduced performance as objects will still be rendered when not in view.",
 				"[accent]Remove this setting[/accent] or set [accent]bUsePreCulledObjects=1[/accent]."));
+	}
+
+	private static void CheckSCOL(Game game, List<ProblemInfo> problems)
+	{
+		if (game.ResolveSetting("General", "bUsePreCreatedSCOL") is
+		    { AsBool: false, Source: var source, Value: var value })
+			problems.Add(SettingProblem(game, source,
+				$"[warning]bUsePreCreatedSCOL={value}[/warning] is not recommended. This is will result in reduced performance.",
+				"[accent]Remove this setting[/accent] or set [accent]bUsePreCreatedSCOL=1[/accent]."));
 	}
 
 	private static void CheckGrass(Game game, List<ProblemInfo> problems)
