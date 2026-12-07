@@ -523,37 +523,61 @@ public static partial class Scanner
 		}
 
 		// Only scripts directly in Data\Scripts.
-		if (root == "scripts" && dirs.Length == 1 && options.ProblemOverrides)
-			if (F4SEScripts.TryGetHash(game.GameVersion, fileName, out var f4SEScriptCRC))
+		if (root == "scripts")
+			if (dirs.Length == 1)
 			{
-				if (Stem(entry.Relative).Equals("Fallout4 - Misc", StringComparison.OrdinalIgnoreCase))
-					return;
+				if (options.ProblemOverrides)
+					if (F4SEScripts.TryGetHash(game.GameVersion, fileName, out var f4SEScriptCRC))
+					{
+						if (Stem(entry.Relative).Equals("Fallout4 - Misc", StringComparison.OrdinalIgnoreCase))
+							return;
 
-				var mod = GetMod(manager, entry);
+						var scriptCRC = GetScriptHash(c, entry, inner);
+						if (scriptCRC == null) return;
 
-				var scriptCRC = GetScriptHash(c, entry, inner);
-				if (scriptCRC == null) return;
+						var mod = GetMod(manager, entry);
 
-				if (!scriptCRC.Equals(f4SEScriptCRC, StringComparison.OrdinalIgnoreCase))
-					AddFileProblem(problems, game, manager, entry, ProblemType.F4SEOverride, Severity.Critical,
-						"This is an [bad]override of an F4SE script[/bad] which does not match your game's version.",
-						null,
-						mod == null || mod.Contains("Fallout 4 Script Extender")
-							? $"Install F4SE for {game.GameVersion}."
-							: "Check if this mod is supposed to override F4SE Scripts.\n"
-							  + "If this is a script extender/library or requires one, this is likely intentional but it must support your game version explicitly.\n"
-							  + "Otherwise, this mod or file may need to be deleted.", inner);
+						if (!scriptCRC.Equals(f4SEScriptCRC, StringComparison.OrdinalIgnoreCase))
+							AddFileProblem(problems, game, manager, entry, ProblemType.F4SEOverride, Severity.Critical,
+								"This is an [bad]override of an F4SE script[/bad] which does not match your game's version.",
+								null,
+								mod == null || mod.Contains("Fallout 4 Script Extender")
+									? $"Install F4SE for {game.GameVersion}."
+									: "Check if this mod is supposed to override F4SE Scripts.\n"
+									  + "If this is a script extender/library or requires one, this is likely intentional but it must support your game version explicitly.\n"
+									  + "Otherwise, this mod or file may need to be deleted.", inner);
 
-				else if (mod != null && !mod.Contains("Fallout 4 Script Extender"))
-					AddFileProblem(problems, game, manager, entry, ProblemType.F4SEOverride, Severity.Low,
-						"This is an [warning]override of an F4SE script[/warning]. It matches your game's version so won't "
-						+ "cause issues now, but if this is unintentionally bundled with a mod it may cause "
-						+ "issues if your game or F4SE version ever changes.",
-						null,
-						"If this file isn't expected in this mod, [accent]inform the author[/accent] of the potential mistake",
-						inner);
+						else if (mod != null && !mod.Contains("Fallout 4 Script Extender"))
+							// TODO: Improve determination of whether this mod is F4SE
+							AddFileProblem(problems, game, manager, entry, ProblemType.F4SEOverride, Severity.Low,
+								"This is an [warning]override of an F4SE script[/warning]. It matches your game's version so won't "
+								+ "cause issues now, but if this is unintentionally bundled with a mod it may cause "
+								+ "issues if your game or F4SE version ever changes.",
+								null,
+								"If this file isn't expected in this mod, [accent]inform the author[/accent] of the potential mistake",
+								inner);
 
-				return;
+						return;
+					}
+
+				if (options.BadModFiles)
+					if (fileName.Equals("CapsWidget.pex", StringComparison.OrdinalIgnoreCase))
+					{
+						var scriptCRC = GetScriptHash(c, entry, inner);
+
+						if (scriptCRC == null) return;
+						const string hudCapsBadCRC = "55fd25db";
+
+						if (scriptCRC.Equals(hudCapsBadCRC, StringComparison.OrdinalIgnoreCase))
+						{
+							const string urlHudCaps = "https://www.nexusmods.com/fallout4/mods/43505?tab=posts";
+							AddFileProblem(problems, game, manager, entry, ProblemType.BadModFile, Severity.Critical,
+								"This script is known to [bad]break the game's save system[/bad].",
+								SolutionType.DownloadMod,
+								"[accent]Download[/accent] the fixed script from the mod page's stickied comments.",
+								inner, urlHudCaps);
+						}
+					}
 			}
 
 		var dot = fileName.LastIndexOf('.');
@@ -657,14 +681,15 @@ public static partial class Scanner
 	/// <summary>The CRC of a script, loose or archived. Null if it can't be read.</summary>
 	private static string? GetScriptHash(ScanContext c, Entry entry, Ba2Entry? inner)
 	{
-		if (inner == null) return Utilities.GetFileHash(entry.FullPath);
-
 		const long maxScriptSize = 16 << 20;
-		if (inner.UnpackedSize > maxScriptSize) return null;
+		if (inner != null && inner.UnpackedSize > maxScriptSize) return null;
 
 		try
 		{
-			var data = Ba2Reader.ReadStart(GetSourcePath(c.Manager, entry), inner, (int)inner.UnpackedSize);
+			var path = GetSourcePath(c.Manager, entry);
+			if (inner == null) return Utilities.GetFileHash(path);
+
+			var data = Ba2Reader.ReadStart(path, inner, (int)inner.UnpackedSize);
 			return $"{Crc32.HashToUInt32(data):X8}";
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -1049,7 +1074,7 @@ public static partial class Scanner
 	private static void AddFileProblem(
 		List<ProblemInfo> problems, Game game, IModManager manager, Entry entry,
 		ProblemType type, Severity severity, string summary, SolutionType? solutionType, string? solution = null,
-		Ba2Entry? inner = null)
+		Ba2Entry? inner = null, string? url = null)
 	{
 		var path = GetSourcePath(manager, entry);
 		var mod = GetMod(manager, entry);
@@ -1057,7 +1082,7 @@ public static partial class Scanner
 		problems.Add(new ProblemInfo(
 			type, severity, summary, path, basePath, mod,
 			solution ?? (solutionType is { } t ? SolutionText(t) : null),
-			solutionType ?? SolutionType.None)
+			solutionType ?? SolutionType.None, url)
 		{
 			Title = inner?.Path, ListTitle = inner == null ? null : Path.GetFileName(inner.Path),
 		});
