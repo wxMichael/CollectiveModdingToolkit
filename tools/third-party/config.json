@@ -2,6 +2,16 @@
 	"_readme": "Inputs to tools/GenerateThirdPartyNotices.cs. NuGet packages are discovered automatically from the restored project; this file only holds what cannot be discovered.",
 	"static": [
 		{
+			"name": "Bethini Pie",
+			"license": "CC BY-NC-SA 4.0",
+			"details": [
+				"Copyright 2023-2026 DoubleYouC",
+				"https://github.com/DoubleYouC/Bethini-Pie-Performance-INI-Editor",
+				"Used for default INI value data and recommended settings."
+			],
+			"textFile": "tools/third-party/bethini-LICENSE.txt"
+		},
+		{
 			"name": "bsdiff",
 			"license": "BSD 2-clause",
 			"details": [
