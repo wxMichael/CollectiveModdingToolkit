@@ -348,6 +348,7 @@ public class ProblemInfo : ObservableObject
 			ProblemType.MaterialOptionConflict => "Conflicting Options",
 			ProblemType.Configuration => "Configuration",
 			ProblemType.ScanError => "Scan Error",
+			ProblemType.IncompatibleMod => "Incompatible Mod",
 			ProblemType.BadModFile => "Known Broken File",
 			_ => "Problem",
 		};
