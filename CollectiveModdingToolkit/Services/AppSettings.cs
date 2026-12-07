@@ -177,6 +177,15 @@ public sealed partial class AppSettings : ObservableObject
 					if (TryReadBool(root, "scannerBestPractices", out var scanBest))
 						settings.ScanBestPractices = scanBest;
 
+					if (TryReadBool(root, "scannerGameSettings", out var scanGameSettings))
+						settings.ScanGameSettings = scanGameSettings;
+
+					if (TryReadBool(root, "scannerModSettings", out var scanModSettings))
+						settings.ScanModSettings = scanModSettings;
+
+					if (TryReadBool(root, "scannerBadModFiles", out var scanBadModFiles))
+						settings.ScanBadModFiles = scanBadModFiles;
+
 					if (TryReadBool(root, "scannerReadArchives", out var scanArchives))
 						settings.ScanReadArchives = scanArchives;
 
@@ -258,6 +267,9 @@ public sealed partial class AppSettings : ObservableObject
 				writer.WriteBoolean("scannerTextureIssues", ScanTextureIssues);
 				writer.WriteBoolean("scannerMaterialIssues", ScanMaterialIssues);
 				writer.WriteBoolean("scannerBestPractices", ScanBestPractices);
+				writer.WriteBoolean("scannerGameSettings", ScanGameSettings);
+				writer.WriteBoolean("scannerModSettings", ScanModSettings);
+				writer.WriteBoolean("scannerBadModFiles", ScanBadModFiles);
 				writer.WriteBoolean("scannerReadArchives", ScanReadArchives);
 				writer.WriteBoolean("scannerBaseGame", ScanBaseGame);
 				writer.WriteBoolean("scannerDLC", ScanDLC);
