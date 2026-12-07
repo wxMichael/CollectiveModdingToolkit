@@ -180,8 +180,8 @@ public static partial class Scanner
 		};
 	}
 
-	public static List<ProblemInfo> Scan(Game game, ScanOptions options, IProgress<Progress>? progress = null,
-		CancellationToken token = default)
+	public static List<ProblemInfo> Scan(Game game, Computer? computer, ScanOptions options,
+		IProgress<Progress>? progress = null, CancellationToken token = default)
 	{
 		List<ProblemInfo> problems = [];
 
@@ -192,7 +192,7 @@ public static partial class Scanner
 			foreach (var file in game.SettingsFiles)
 				ReportSettingsIssues(file, problems, null);
 
-			CheckGameSettings(game, problems);
+			CheckGameSettings(game, computer, problems);
 		}
 
 		try

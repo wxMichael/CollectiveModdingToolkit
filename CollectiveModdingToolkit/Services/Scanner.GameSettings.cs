@@ -43,11 +43,11 @@ public static partial class Scanner
 	/// <summary>
 	///     Checks the values of settings in the game's INIs. Syntax errors are reported separately.
 	/// </summary>
-	private static void CheckGameSettings(Game game, List<ProblemInfo> problems)
+	private static void CheckGameSettings(Game game, Computer? computer, List<ProblemInfo> problems)
 	{
 		CheckRecommended(game, problems);
 		CheckGrass(game, problems);
-		CheckNVFlex(game, problems);
+		CheckNVFlex(game, computer, problems);
 	}
 
 	/// <summary>
@@ -90,17 +90,23 @@ public static partial class Scanner
 				"[accent]Set iGrassCellRadius[/accent] to [accent](uGridsToLoad - 1) / 2[/accent], or remove custom values for both."));
 	}
 
-	private static void CheckNVFlex(Game game, List<ProblemInfo> problems)
+	private static void CheckNVFlex(Game game, Computer? computer, List<ProblemInfo> problems)
 	{
 		if (game.DllsWinning.ContainsKey("WeaponDebrisCrashFix.dll")) return;
 
 		if (game.ResolveSetting("NVFlex", "bNVFlexEnable") is
-		    { AsBool: true, Value: var value } flex)
-			problems.Add(SettingProblem(game, flex.EffectiveSource(game),
-				$"NVIDIA FleX Weapon Debris is enabled ([warning]bNVFlexEnable={value}[/warning]) but [accent]Weapon Debris Crash Fix[/accent] is [bad]not installed[/bad]. This will likely result in game crashes.",
-				"[accent]Install Weapon Debris Crash Fix[/accent] or set [accent]bNVFlexEnable=0[/accent].",
-				SolutionType.DownloadMod,
-				UrlWeaponDebrisCrashFix));
+		    not { AsBool: true, Value: var value } flex) return;
+
+		var gpuBrand = computer?.GpuBrand;
+		var problem = gpuBrand is null or "NVIDIA"
+			? "This will likely result in game crashes."
+			: $"Your GPU is {gpuBrand}, which the game doesn't support for NVIDIA FleX on its own.";
+
+		problems.Add(SettingProblem(game, flex.EffectiveSource(game),
+			$"NVIDIA FleX Weapon Debris is enabled ([warning]bNVFlexEnable={value}[/warning]) but [accent]Weapon Debris Crash Fix[/accent] is [bad]not installed[/bad]. {problem}",
+			"[accent]Install Weapon Debris Crash Fix[/accent] or set [accent]bNVFlexEnable=0[/accent].",
+			SolutionType.DownloadMod,
+			UrlWeaponDebrisCrashFix));
 	}
 
 	/// <summary>

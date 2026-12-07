@@ -356,7 +356,8 @@ public partial class TabScannerViewModel : ViewModelBase
 
 		try
 		{
-			_problems = await Task.Run(() => Scanner.Scan(game, options, progress, token), token);
+			var computer = _session.Computer;
+			_problems = await Task.Run(() => Scanner.Scan(game, computer, options, progress, token), token);
 		}
 		catch (OperationCanceledException)
 		{

@@ -57,7 +57,7 @@ public partial class Computer : ObservableObject
 {
 	// Pseudo-handle for the current process. Process.GetCurrentProcess().Handle would be closed once the Process
 	// object is finalized, making later NtQueryInformationProcess calls (e.g. on refresh) fail.
-	public static readonly nint CurrentProcess = -1;
+	public const nint CurrentProcess = -1;
 
 	public static readonly string AppDataLocal =
 		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -100,6 +100,19 @@ public partial class Computer : ObservableObject
 
 	/// <summary>Every graphics adapter found, one per line with its video memory, for a tooltip.</summary>
 	public string GpuDetails { get; }
+
+	/// <summary>The primary GPU's maker (NVIDIA, AMD, or Intel), or null if it couldn't be determined.</summary>
+	public string? GpuBrand => GPU switch
+	{
+		_ when GPU.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase)
+		       || GPU.Contains("GeForce", StringComparison.OrdinalIgnoreCase)
+		       || GPU.Contains("Quadro", StringComparison.OrdinalIgnoreCase) => "NVIDIA",
+		_ when GPU.Contains("AMD", StringComparison.OrdinalIgnoreCase)
+		       || GPU.Contains("ATI", StringComparison.OrdinalIgnoreCase)
+		       || GPU.Contains("Radeon", StringComparison.OrdinalIgnoreCase) => "AMD",
+		_ when GPU.Contains("Intel", StringComparison.OrdinalIgnoreCase) => "Intel",
+		_ => null,
+	};
 
 	/// <summary>The GPU's name and video memory, or just the name if the memory is unknown.</summary>
 	public string GpuText => VRAM > 0 ? $"{GPU} {VRAM} GB" : GPU;
