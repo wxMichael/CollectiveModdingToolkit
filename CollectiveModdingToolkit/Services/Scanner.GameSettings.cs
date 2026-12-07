@@ -29,50 +29,61 @@ public static partial class Scanner
 {
 	private const string UrlWeaponDebrisCrashFix = "https://www.nexusmods.com/fallout4/mods/48078";
 
+	private static List<Recommendation> RecommendedSettings =>
+	[
+		new("General", "bUseCombinedObjects", "warning",
+			"This will result in reduced performance, workshop objects not snapping to some floors, and various mesh placement issues."),
+		new("Display", "bUsePreCulledObjects", "warning",
+			"This will result in reduced performance as objects will still be rendered when not in view."),
+		new("General", "bUsePreCreatedSCOL", "warning", "This will result in reduced performance."),
+	];
+
 	/// <summary>
 	///     Checks the values of settings in the game's INIs. Syntax errors are reported separately.
 	/// </summary>
 	private static void CheckGameSettings(Game game, List<ProblemInfo> problems)
 	{
-		CheckPrevisibines(game, problems);
-		CheckSCOL(game, problems);
+		CheckRecommended(game, problems);
 		CheckGrass(game, problems);
 		CheckNVFlex(game, problems);
 	}
 
-	private static void CheckPrevisibines(Game game, List<ProblemInfo> problems)
+	/// <summary>
+	///     Reports a setting whose effective value isn't Bethini's recommendation, or the default.
+	/// </summary>
+	private static void CheckRecommended(Game game, List<ProblemInfo> problems)
 	{
-		if (game.ResolveSetting("General", "bUseCombinedObjects") is
-		    { AsBool: false, Source: var precombineSource, Value: var precombineValue })
-			problems.Add(SettingProblem(game, precombineSource,
-				$"[warning]bUseCombinedObjects={precombineValue}[/warning] is not recommended. This is will result in reduced performance, workshop objects not snapping to some floors, and various mesh placement issues.",
-				"[accent]Remove this setting[/accent] or set [accent]bUseCombinedObjects=1[/accent]."));
+		foreach (var r in RecommendedSettings)
+		{
+			if (game.ResolveSetting(r.Section, r.Key) is not { Wanted: { } wanted, IsWanted: false } setting) return;
 
-		if (game.ResolveSetting("Display", "bUsePreCulledObjects") is
-		    { AsBool: false, Source: var precullSource, Value: var precullValue })
-			problems.Add(SettingProblem(game, precullSource,
-				$"[warning]bUsePreCulledObjects={precullValue}[/warning] is not recommended. This is will result in reduced performance as objects will still be rendered when not in view.",
-				"[accent]Remove this setting[/accent] or set [accent]bUsePreCulledObjects=1[/accent]."));
-	}
+			// TODO: Empty value for boolean appears to be ignored. Need testing, handling, and reporting for invalid values.
+			var current = setting.IsDefault
+				? setting.Value == string.Empty
+					? $"{r.Key} is not set. The default (empty value)"
+					: $"{r.Key} is not set. The default ({setting.Value})"
+				: setting.Value == string.Empty
+					? $"{r.Key}= (empty value)"
+					: $"{r.Key}={setting.Value}";
 
-	private static void CheckSCOL(Game game, List<ProblemInfo> problems)
-	{
-		if (game.ResolveSetting("General", "bUsePreCreatedSCOL") is
-		    { AsBool: false, Source: var source, Value: var value })
-			problems.Add(SettingProblem(game, source,
-				$"[warning]bUsePreCreatedSCOL={value}[/warning] is not recommended. This is will result in reduced performance.",
-				"[accent]Remove this setting[/accent] or set [accent]bUsePreCreatedSCOL=1[/accent]."));
+			var fix = wanted == string.Empty
+				? $"[accent]{r.Key}={wanted}[/accent] (empty value)"
+				: $"[accent]{r.Key}={wanted}[/accent]";
+
+			problems.Add(SettingProblem(game, setting.EffectiveSource(game),
+				$"[{r.Tag}]{current}[/{r.Tag}] is not recommended. {r.Consequence}",
+				setting.DefaultIsWanted ? $"[accent]Remove this setting[/accent] or set {fix}." : $"Set {fix}."));
+		}
 	}
 
 	private static void CheckGrass(Game game, List<ProblemInfo> problems)
 	{
-		// TODO: Add default value fallbacks for all game settings
 		var uGridsToLoad = game.ResolveSetting("General", "uGridsToLoad")?.AsInt ?? 5;
 
 		if (game.ResolveSetting("Grass", "iGrassCellRadius") is
-			    { AsInt: { } iGrassCellRadius, Source: var grassSource } &&
+			    { AsInt: { } iGrassCellRadius } grass &&
 		    iGrassCellRadius != (uGridsToLoad - 1) / 2)
-			problems.Add(SettingProblem(game, grassSource,
+			problems.Add(SettingProblem(game, grass.EffectiveSource(game),
 				$"[warning]iGrassCellRadius={iGrassCellRadius}[/warning] (with [warning]uGridsToLoad={uGridsToLoad}[/warning]) doesn't use the formula [accent](uGridsToLoad - 1) / 2[/accent]. If set higher, grass will disappear when walking. If set lower, grass will pop in jarringly. Negative values disable grass.",
 				"[accent]Set iGrassCellRadius[/accent] to [accent](uGridsToLoad - 1) / 2[/accent], or remove custom values for both."));
 	}
@@ -82,8 +93,8 @@ public static partial class Scanner
 		if (game.DllsWinning.ContainsKey("WeaponDebrisCrashFix.dll")) return;
 
 		if (game.ResolveSetting("NVFlex", "bNVFlexEnable") is
-		    { AsBool: true, Source: var source, Value: var value })
-			problems.Add(SettingProblem(game, source,
+		    { AsBool: true, Value: var value } flex)
+			problems.Add(SettingProblem(game, flex.EffectiveSource(game),
 				$"NVIDIA FleX Weapon Debris is enabled ([warning]bNVFlexEnable={value}[/warning]) but [accent]Weapon Debris Crash Fix[/accent] is [bad]not installed[/bad]. This will likely result in game crashes.",
 				"[accent]Install Weapon Debris Crash Fix[/accent] or set [accent]bNVFlexEnable=0[/accent].",
 				SolutionType.DownloadMod,
@@ -93,9 +104,14 @@ public static partial class Scanner
 	/// <summary>
 	///     A medium-severity configuration problem, with resolved mod origin.
 	/// </summary>
-	private static ProblemInfo SettingProblem(Game game, IniFile source, string summary, string solution,
+	private static ProblemInfo SettingProblem(Game game, IniFile? source, string summary, string solution,
 		SolutionType solutionType = SolutionType.None, string? url = null)
 	{
+		// No source means the INI the setting belongs in doesn't exist, so there's no file to point at.
+		if (source is null)
+			return new ProblemInfo(ProblemType.Configuration, Severity.Medium, summary, null, null, null, solution,
+				solutionType, url);
+
 		var origin = game.Manager.Resolve(Path.Combine(game.DataPath, Path.GetFileName(source.Path))) is
 			{ IsGameFolder: false } o && o.SourcePath.Equals(source.Path, StringComparison.OrdinalIgnoreCase)
 			? o
@@ -114,4 +130,6 @@ public static partial class Scanner
 			solutionType,
 			url);
 	}
+
+	private readonly record struct Recommendation(string Section, string Key, string Tag, string Consequence);
 }
