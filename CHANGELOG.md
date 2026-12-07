@@ -20,11 +20,18 @@ Conventions:
 
 ### Added
 
+- Overview: Detect Backported Archive2 Support System (BASS) and report when it's needed but missing
+- Overview: Report when Display Scale is over 100% and DPI Scaling isn't configured on Fallout4.exe (with quick fix button)
 - Scanner: Export > Save as HTML saves results as a standalone page mirroring the app.
 - Scanner: Export > Copy for Discord copies currently-visible results in Discord Markdown format.
-- Scanner: Modding Best Practices: Report when a material leaves its normal, specular, or glow slot empty but a matching texture exists next to the diffuse.
+- Scanner: Modding Best Practices: Report when a material's normal, specular, or glow slot is empty but a matching texture exists next to the diffuse.
 - Scanner: Modding Best Practices: Report materials where Glowmap, Environment Mapping, or Grayscale to Palette Color is enabled without its texture, or its texture is set while the option is disabled.
 - Scanner: Material Issues: Report materials with both Glowmap and Environment Mapping enabled.
+- Scanner: Report syntax errors in INI and TOML settings files
+- Scanner: Mod Settings: Report Buffout4's ArchiveLimit option being enabled
+- Scanner: Game Settings: Report precombines or previs being disabled
+- Scanner: Game Settings: Report NVFlex enabled without Weapon Debris Crash Fix
+- Scanner: Known Broken Mod Files: Report HUDCaps' CapsWidget.pex and suggest to download the fix
 
 ### Fixed
 
