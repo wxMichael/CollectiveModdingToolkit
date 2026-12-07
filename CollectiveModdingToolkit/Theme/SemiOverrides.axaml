@@ -26,19 +26,19 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:semi="using:Semi.Avalonia">
+                    xmlns:semi="https://irihi.tech/semi">
 
 	<!-- Semi "Primary" family (used by controls that resolve it dynamically) -->
-	<StaticResource x:Key="{x:Static semi:SemiTokens.ColorPrimary}" ResourceKey="AccentBrush" />
-	<StaticResource x:Key="{x:Static semi:SemiTokens.ColorPrimaryPointerover}" ResourceKey="AccentHoverBrush" />
-	<StaticResource x:Key="{x:Static semi:SemiTokens.ColorPrimaryActive}" ResourceKey="AccentActiveBrush" />
-	<StaticResource x:Key="{x:Static semi:SemiTokens.ColorPrimaryLight}" ResourceKey="AccentTintBrush" />
-	<StaticResource x:Key="{x:Static semi:SemiTokens.ColorPrimaryLightPointerover}" ResourceKey="AccentTintBrush" />
-	<StaticResource x:Key="{x:Static semi:SemiTokens.ColorPrimaryLightActive}" ResourceKey="AccentTintBrush" />
-	<StaticResource x:Key="{x:Static semi:SemiTokens.ColorLink}" ResourceKey="AccentBrightBrush" />
-	<StaticResource x:Key="{x:Static semi:SemiTokens.ColorLinkPointerover}" ResourceKey="AccentHoverBrush" />
-	<StaticResource x:Key="{x:Static semi:SemiTokens.ColorLinkActive}" ResourceKey="AccentActiveBrush" />
-	<StaticResource x:Key="{x:Static semi:SemiTokens.ColorFocusBorder}" ResourceKey="AccentBrush" />
+	<StaticResource x:Key="{x:Static semi:PaletteKeys.ColorPrimary}" ResourceKey="AccentBrush" />
+	<StaticResource x:Key="{x:Static semi:PaletteKeys.ColorPrimaryPointerover}" ResourceKey="AccentHoverBrush" />
+	<StaticResource x:Key="{x:Static semi:PaletteKeys.ColorPrimaryActive}" ResourceKey="AccentActiveBrush" />
+	<StaticResource x:Key="{x:Static semi:PaletteKeys.ColorPrimaryLight}" ResourceKey="AccentTintBrush" />
+	<StaticResource x:Key="{x:Static semi:PaletteKeys.ColorPrimaryLightPointerover}" ResourceKey="AccentTintBrush" />
+	<StaticResource x:Key="{x:Static semi:PaletteKeys.ColorPrimaryLightActive}" ResourceKey="AccentTintBrush" />
+	<StaticResource x:Key="{x:Static semi:PaletteKeys.ColorLink}" ResourceKey="AccentBrightBrush" />
+	<StaticResource x:Key="{x:Static semi:PaletteKeys.ColorLinkPointerover}" ResourceKey="AccentHoverBrush" />
+	<StaticResource x:Key="{x:Static semi:PaletteKeys.ColorLinkActive}" ResourceKey="AccentActiveBrush" />
+	<StaticResource x:Key="{x:Static semi:PaletteKeys.ColorFocusBorder}" ResourceKey="AccentBrush" />
 
 	<!-- Solid primary buttons (text color comes from the Button.Primary style) -->
 	<StaticResource x:Key="ButtonSolidPrimaryBackground" ResourceKey="AccentBrush" />
@@ -53,8 +53,8 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 	<StaticResource x:Key="ButtonDefaultPrimaryForeground" ResourceKey="AccentBrush" />
 
 	<!-- Semi's Colorful Classes  -->
-	<StaticResource x:Key="ButtonOutlineColorfulPrimaryForeground" ResourceKey="{x:Static semi:SemiTokens.ColorAIPurple}" />
-	<StaticResource x:Key="ButtonOutlineColorfulPrimaryBorderBrush" ResourceKey="{x:Static semi:SemiTokens.ColorAIPurple}" />
+	<StaticResource x:Key="ButtonOutlineColorfulPrimaryForeground" ResourceKey="{x:Static semi:PaletteKeys.ColorAIPurple}" />
+	<StaticResource x:Key="ButtonOutlineColorfulPrimaryBorderBrush" ResourceKey="{x:Static semi:PaletteKeys.ColorAIPurple}" />
 
 	<!-- Slider -->
 	<StaticResource x:Key="SliderThumbBorderBrush" ResourceKey="AccentBrush" />

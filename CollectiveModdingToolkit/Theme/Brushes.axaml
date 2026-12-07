@@ -21,7 +21,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 <!-- Semantic brushes: what views and styles should use. Each follows a Color in Colors.axaml, so changing a Color at runtime recolors the UI. -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:semi="using:Semi.Avalonia">
+                    xmlns:semi="https://irihi.tech/semi">
 
 	<!-- Surfaces -->
 	<SolidColorBrush x:Key="BgSunkenBrush" Color="{DynamicResource Blackish}" />
@@ -76,6 +76,6 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 	<SolidColorBrush x:Key="SemiAIPurple7" Color="{StaticResource SemiAIPurple7Color}" />
 	<SolidColorBrush x:Key="SemiAIPurple8" Color="{StaticResource SemiAIPurple8Color}" />
 	<SolidColorBrush x:Key="SemiAIPurple9" Color="{StaticResource SemiAIPurple9Color}" />
-	<SolidColorBrush x:Key="{x:Static semi:SemiTokens.ColorAIPurple}" Color="{StaticResource SemiAIPurple5Color}" />
+	<SolidColorBrush x:Key="{x:Static semi:PaletteKeys.ColorAIPurple}" Color="{StaticResource SemiAIPurple5Color}" />
 	<!-- ReSharper restore InconsistentNaming -->
 </ResourceDictionary>
