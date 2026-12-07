@@ -39,8 +39,7 @@ public static partial class Scanner
 	private static void CheckPrevisibines(Game game, List<ProblemInfo> problems)
 	{
 		if (game.ResolveSetting("General", "bUseCombinedObjects") is
-			    { Source: var precombineSource, Value: var precombineValue } &&
-		    precombineSource.GetBool("General", "bUseCombinedObjects") == false)
+		    { AsBool: false, Source: var precombineSource, Value: var precombineValue })
 			problems.Add(new ProblemInfo(
 				ProblemType.Configuration,
 				Severity.Medium,
@@ -49,8 +48,7 @@ public static partial class Scanner
 				solution: "[accent]Remove this setting[/accent] or set [accent]bUseCombinedObjects=1[/accent]."));
 
 		if (game.ResolveSetting("Display", "bUsePreCulledObjects") is
-			    { Source: var precullSource, Value: var precullValue } &&
-		    precullSource.GetBool("Display", "bUsePreCulledObjects") == false)
+		    { AsBool: false, Source: var precullSource, Value: var precullValue })
 			problems.Add(new ProblemInfo(
 				ProblemType.Configuration,
 				Severity.Medium,
@@ -64,8 +62,7 @@ public static partial class Scanner
 		if (game.DllsWinning.ContainsKey("WeaponDebrisCrashFix.dll")) return;
 
 		if (game.ResolveSetting("NVFlex", "bNVFlexEnable") is
-			    { Source: var source, Value: var value } &&
-		    source.GetBool("NVFlex", "bNVFlexEnable") == true)
+		    { AsBool: true, Source: var source, Value: var value })
 			problems.Add(new ProblemInfo(
 				ProblemType.Configuration,
 				Severity.Medium,

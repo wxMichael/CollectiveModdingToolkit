@@ -18,7 +18,6 @@
  *
  */
 
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -27,7 +26,17 @@ using CollectiveModdingToolkit.Services;
 namespace CollectiveModdingToolkit.Models;
 
 /// <summary>The effective value of a setting and the file that decided it.</summary>
-public sealed record ResolvedSetting(string Value, IniFile Source);
+public sealed record ResolvedSetting(string Section, string Key, string Value, IniFile Source)
+{
+	/// <summary>The value as an integer, or null if it isn't one.</summary>
+	public int? AsInt => Source.TryGetInt(Section, Key, out var value) ? value : null;
+
+	/// <summary>The value as a floating-point number, or null if it isn't one.</summary>
+	public double? AsDouble => Source.TryGetDouble(Section, Key, out var value) ? value : null;
+
+	/// <summary>The value as a bool (0/1 or true/false), or null if it isn't one.</summary>
+	public bool? AsBool => Source.GetBool(Section, Key);
+}
 
 // Final values of INI settings, after every file that can override them.
 public partial class Game
@@ -57,7 +66,7 @@ public partial class Game
 	{
 		foreach (var ini in SettingsLayers.Reverse())
 			if (ini.Get(section, key) is { } value)
-				return new ResolvedSetting(value, ini);
+				return new ResolvedSetting(section, key, value, ini);
 
 		return null;
 	}
