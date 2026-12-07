@@ -18,7 +18,9 @@
  *
  */
 
+using System;
 using System.Collections.Generic;
+using System.IO;
 using CollectiveModdingToolkit.Models;
 
 namespace CollectiveModdingToolkit.Services;
@@ -41,21 +43,15 @@ public static partial class Scanner
 	{
 		if (game.ResolveSetting("General", "bUseCombinedObjects") is
 		    { AsBool: false, Source: var precombineSource, Value: var precombineValue })
-			problems.Add(new ProblemInfo(
-				ProblemType.Configuration,
-				Severity.Medium,
+			problems.Add(SettingProblem(game, precombineSource,
 				$"[warning]bUseCombinedObjects={precombineValue}[/warning] is not recommended. This is will result in reduced performance, workshop objects not snapping to some floors, and various mesh placement issues.",
-				precombineSource.Path,
-				solution: "[accent]Remove this setting[/accent] or set [accent]bUseCombinedObjects=1[/accent]."));
+				"[accent]Remove this setting[/accent] or set [accent]bUseCombinedObjects=1[/accent]."));
 
 		if (game.ResolveSetting("Display", "bUsePreCulledObjects") is
 		    { AsBool: false, Source: var precullSource, Value: var precullValue })
-			problems.Add(new ProblemInfo(
-				ProblemType.Configuration,
-				Severity.Medium,
+			problems.Add(SettingProblem(game, precullSource,
 				$"[warning]bUsePreCulledObjects={precullValue}[/warning] is not recommended. This is will result in reduced performance as objects will still be rendered when not in view.",
-				precullSource.Path,
-				solution: "[accent]Remove this setting[/accent] or set [accent]bUsePreCulledObjects=1[/accent]."));
+				"[accent]Remove this setting[/accent] or set [accent]bUsePreCulledObjects=1[/accent]."));
 	}
 
 	private static void CheckGrass(Game game, List<ProblemInfo> problems)
@@ -66,12 +62,8 @@ public static partial class Scanner
 		if (game.ResolveSetting("Grass", "iGrassCellRadius") is
 			    { AsInt: { } iGrassCellRadius, Source: var grassSource } &&
 		    iGrassCellRadius != (uGridsToLoad - 1) / 2)
-			problems.Add(new ProblemInfo(
-				ProblemType.Configuration,
-				Severity.Medium,
+			problems.Add(SettingProblem(game, grassSource,
 				$"[warning]iGrassCellRadius={iGrassCellRadius}[/warning] (with [warning]uGridsToLoad={uGridsToLoad}[/warning]) doesn't use the formula [accent](uGridsToLoad - 1) / 2[/accent]. If set higher, grass will disappear when walking. If set lower, grass will pop in jarringly. Negative values disable grass.",
-				grassSource.Path,
-				solution:
 				"[accent]Set iGrassCellRadius[/accent] to [accent](uGridsToLoad - 1) / 2[/accent], or remove custom values for both."));
 	}
 
@@ -81,13 +73,35 @@ public static partial class Scanner
 
 		if (game.ResolveSetting("NVFlex", "bNVFlexEnable") is
 		    { AsBool: true, Source: var source, Value: var value })
-			problems.Add(new ProblemInfo(
-				ProblemType.Configuration,
-				Severity.Medium,
+			problems.Add(SettingProblem(game, source,
 				$"NVIDIA FleX Weapon Debris is enabled ([warning]bNVFlexEnable={value}[/warning]) but [accent]Weapon Debris Crash Fix[/accent] is [bad]not installed[/bad]. This will likely result in game crashes.",
-				source.Path,
-				solution: "[accent]Install Weapon Debris Crash Fix[/accent] or set [accent]bNVFlexEnable=0[/accent].",
-				solutionType: SolutionType.DownloadMod,
-				url: UrlWeaponDebrisCrashFix));
+				"[accent]Install Weapon Debris Crash Fix[/accent] or set [accent]bNVFlexEnable=0[/accent].",
+				SolutionType.DownloadMod,
+				UrlWeaponDebrisCrashFix));
+	}
+
+	/// <summary>
+	///     A medium-severity configuration problem, with resolved mod origin.
+	/// </summary>
+	private static ProblemInfo SettingProblem(Game game, IniFile source, string summary, string solution,
+		SolutionType solutionType = SolutionType.None, string? url = null)
+	{
+		var origin = game.Manager.Resolve(Path.Combine(game.DataPath, Path.GetFileName(source.Path))) is
+			{ IsGameFolder: false } o && o.SourcePath.Equals(source.Path, StringComparison.OrdinalIgnoreCase)
+			? o
+			: null;
+
+		return new ProblemInfo(
+			ProblemType.Configuration,
+			Severity.Medium,
+			summary,
+			source.Path,
+			origin is null
+				? null
+				: Path.GetDirectoryName(source.Path),
+			origin?.DisplayName,
+			solution,
+			solutionType,
+			url);
 	}
 }
