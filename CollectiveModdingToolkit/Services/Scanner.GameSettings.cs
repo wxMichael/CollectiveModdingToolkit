@@ -20,6 +20,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using CollectiveModdingToolkit.Models;
 
@@ -28,6 +29,14 @@ namespace CollectiveModdingToolkit.Services;
 public static partial class Scanner
 {
 	private const string UrlWeaponDebrisCrashFix = "https://www.nexusmods.com/fallout4/mods/48078";
+
+	private static readonly string[] PipboyConstraints =
+	[
+		"uPipboyConstraintWidth", "uPipboyConstraintHeight",
+		"uPipboyConstraintWidth_PowerArmor", "uPipboyConstraintHeight_PowerArmor",
+		"uPipboyConstraintTLX", "uPipboyConstraintTLY",
+		"uPipboyConstraintTLX_PowerArmor", "uPipboyConstraintTLY_PowerArmor",
+	];
 
 	private static List<Recommendation> RecommendedSettings =>
 	[
@@ -48,6 +57,7 @@ public static partial class Scanner
 		CheckRecommended(game, problems);
 		CheckGrass(game, problems);
 		CheckNVFlex(game, computer, problems);
+		CheckPipboyResolution(game, problems);
 	}
 
 	/// <summary>
@@ -108,6 +118,82 @@ public static partial class Scanner
 			SolutionType.DownloadMod,
 			UrlWeaponDebrisCrashFix));
 	}
+
+	/// <summary>
+	///     The Pipboy's render resolution must keep the default aspect ratio, and its screen constraints
+	///     (the area the display occupies) must be scaled by the resolution's width and height factors.
+	/// </summary>
+	private static void CheckPipboyResolution(Game game, List<ProblemInfo> problems)
+	{
+		if (ResolveInt(game, "Display", "uPipboyTargetWidth") is not var (widthSetting, width, defaultWidth) ||
+		    ResolveInt(game, "Display", "uPipboyTargetHeight") is not var (_, height, defaultHeight) ||
+		    width <= 0 || height <= 0 || defaultWidth <= 0 || defaultHeight <= 0)
+			return;
+
+		if ((long)width * defaultHeight != (long)height * defaultWidth)
+			problems.Add(SettingProblem(game, widthSetting.EffectiveSource(game),
+				$"The Pipboy resolution is set to [warning]{width}x{height}[/warning]. This ratio ([warning]{(float)width / height:0.####}[/warning]) doesn't match the default of [accent]{(double)defaultWidth / defaultHeight:0.####}[/accent]. The Pipboy screen may appear squished or stretched as a result.",
+				$"Change [accent]uPipboyTargetWidth[/accent] and [accent]uPipboyTargetHeight[/accent] to a resolution in the default ratio, such as [accent]{defaultWidth}x{defaultHeight}[/accent] (default) or [accent]{defaultWidth * 2}x{defaultHeight * 2}[/accent] (double)."));
+
+		// Addictol automatically updates constraints
+		bool? bPipBoyCursorConstraints = null;
+		if (game.DllsWinning.ContainsKey("Addictol.dll"))
+		{
+			var tomlPath = game.Manager.Resolve(Path.Combine(game.DataPath, @"F4SE\Plugins\Addictol.toml"))?.SourcePath;
+
+			// No settings file or setting is missing; default is enabled
+			if (tomlPath is null || ISettingsFile.Open(tomlPath) is not { } tomlFile) return;
+			bPipBoyCursorConstraints = tomlFile.GetBool("Fixes", "bPipBoyCursorConstraints");
+			if (bPipBoyCursorConstraints is not false) return;
+		}
+
+		var widthFactor = (float)width / defaultWidth;
+		var heightFactor = (float)height / defaultHeight;
+		IniFile? source = null;
+		var sourceSet = false;
+		List<string> current = [];
+		List<string> fixes = [];
+
+		foreach (var key in PipboyConstraints)
+		{
+			if (ResolveInt(game, "Pipboy", key) is not var (setting, value, defaultValue)) continue;
+			var isWidth = key.Contains("Width") || key.Contains("TLX");
+
+			var expected = (int)Math.Ceiling(defaultValue * (isWidth ? widthFactor : heightFactor));
+			if (Math.Abs(value - expected) <= 1) continue;
+
+			if (!sourceSet)
+			{
+				source = setting.EffectiveSource(game);
+				sourceSet = true;
+			}
+
+			current.Add($"{key}={value}");
+			fixes.Add($"{key}={expected}");
+		}
+
+		if (fixes.Count == 0) return;
+
+		var solution = bPipBoyCursorConstraints is null
+			? "Download [accent]Addictol[/accent] which fixes this"
+			: "Set [accent]bPipBoyCursorConstraints = true[/accent] in [accent]Addictol.toml[/accent]";
+
+		problems.Add(SettingProblem(game, source,
+			$"The Pipboy resolution is [warning]{width}x{height}[/warning] ([accent]{widthFactor:0.##}x[/accent] width, [accent]{heightFactor:0.##}x[/accent] height vs. the default) but its constraints weren't scaled to match: [warning]{string.Join(", ", current)}[/warning]. The Pipboy map cursor will not function correctly.",
+			$"{solution}, or set [accent]{string.Join(", ", fixes)}[/accent], or restore the default resolution.",
+			SolutionType.DownloadMod,
+			"https://www.nexusmods.com/fallout4/mods/84214"));
+	}
+
+	/// <returns>
+	///     The setting and its integer value and default, or null if either is unknown or not an integer.
+	/// </returns>
+	private static (ResolvedSetting Setting, int Value, int Default)?
+		ResolveInt(Game game, string section, string key) =>
+		game.ResolveSetting(section, key) is { AsInt: { } value, Default: { } def } setting &&
+		int.TryParse(def, NumberStyles.Integer, CultureInfo.InvariantCulture, out var defaultValue)
+			? (setting, value, defaultValue)
+			: null;
 
 	/// <summary>
 	///     A medium-severity configuration problem, with resolved mod origin.
