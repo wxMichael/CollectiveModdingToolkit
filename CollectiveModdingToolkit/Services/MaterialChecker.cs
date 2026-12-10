@@ -327,6 +327,11 @@ public static class MaterialChecker
 			foreach (var problem in TextureSlotRules.Evaluate(slot, path, facts, material.UsesAlpha))
 			{
 				var type = SlotProblemType(problem);
+
+				// Ignore missing alpha for BGEM. Reportedly, many use methods that do not require an alpha channel to function.
+				// TODO: Investigate a more nuanced check for BGEM requiring an alpha channel
+				if (type == ProblemType.MaterialMissingAlpha && material.Kind == MaterialKind.Bgem) continue;
+
 				if (!IsReportedOnTexture(problem, byName, coverage) &&
 				    !Scanner.IsWhitelisted(type, Path.GetFileName(path), path))
 					lines.Add((Warning, type, $"{label}: {Describe(problem, slot)}"));
@@ -336,9 +341,9 @@ public static class MaterialChecker
 		CheckUnusedCompanions(lines, material, textures);
 
 		// One result per kind of problem, so a material with several shows up under each.
-		foreach (var group in lines.GroupBy(l => l.Type))
+		foreach (var group in lines.GroupBy(static l => l.Type))
 			issues.Add(new MaterialIssue(group.Key, group.First().Severity,
-				string.Join('\n', group.Select(l => l.Line)), TextureSolution(group.Key)));
+				string.Join('\n', group.Select(static l => l.Line)), TextureSolution(group.Key)));
 	}
 
 	/// <summary>
