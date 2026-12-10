@@ -325,8 +325,12 @@ public static class MaterialChecker
 			var coverage = exists ? textures.GetCoverage(path) : TextureCoverage.None;
 			var byName = facts is { } known ? TextureSlotRules.EvaluateByName(path, known) : [];
 			foreach (var problem in TextureSlotRules.Evaluate(slot, path, facts, material.UsesAlpha))
-				if (!IsReportedOnTexture(problem, byName, coverage))
-					lines.Add((Warning, SlotProblemType(problem), $"{label}: {Describe(problem, slot)}"));
+			{
+				var type = SlotProblemType(problem);
+				if (!IsReportedOnTexture(problem, byName, coverage) &&
+				    !Scanner.IsWhitelisted(type, Path.GetFileName(path), path))
+					lines.Add((Warning, type, $"{label}: {Describe(problem, slot)}"));
+			}
 		}
 
 		CheckUnusedCompanions(lines, material, textures);

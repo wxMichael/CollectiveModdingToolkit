@@ -216,6 +216,11 @@ public static partial class Scanner
 		// Problem kinds the user switched off in Settings.
 		if (!options.DisabledProblems.IsEmpty) problems.RemoveAll(p => options.DisabledProblems.Contains(p.Type));
 
+		// For archived files, FileName/RelativePath describe the BA2 so match on the inner file.
+		problems.RemoveAll(p => p.ListTitle == null
+			? IsWhitelisted(p.Type, p.FileName, p.RelativePath)
+			: IsWhitelisted(p.Type, p.ListTitle, p.Title));
+
 		return problems;
 	}
 
