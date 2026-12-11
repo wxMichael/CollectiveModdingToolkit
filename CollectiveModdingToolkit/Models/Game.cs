@@ -30,7 +30,6 @@ using CollectiveModdingToolkit.Managers;
 using CollectiveModdingToolkit.Models.FileTypes;
 using CollectiveModdingToolkit.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
-using IniParser.Exceptions;
 using Microsoft.Win32;
 
 namespace CollectiveModdingToolkit.Models;
@@ -324,7 +323,7 @@ public partial class Game : ObservableObject
 					"Fallout4Prefs.ini was not found.",
 					iniPrefsPath, solution: runLauncher);
 		}
-		catch (Exception e) when (e is IOException or UnauthorizedAccessException or ParsingException)
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
 		{
 			Log.Error($"Unable to read the game INIs in {path}", e);
 			AddProblem(ProblemType.Configuration, Severity.Medium,
@@ -333,6 +332,10 @@ public partial class Game : ObservableObject
 				solution:
 				"Check that the files aren't open in another program and that you have permission to read them.");
 		}
+
+		List<ProblemInfo> iniIssues = [];
+		foreach (var file in SettingsFiles) Scanner.ReportSettingsIssues(file, iniIssues, null);
+		foreach (var issue in iniIssues) Problems.Add(issue);
 
 		BA2Suffixes = [.. DefaultBA2Suffixes];
 		var lang = Config?.Get("General", "sLanguage");

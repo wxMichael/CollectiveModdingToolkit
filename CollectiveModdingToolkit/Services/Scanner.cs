@@ -112,7 +112,8 @@ public static partial class Scanner
 	public static readonly ImmutableArray<string> JunkFileNames = ["thumbs.db", "desktop.ini", ".ds_store"];
 
 	/// <summary>File extensions (case-insensitive) reported as junk.</summary>
-	public static readonly ImmutableArray<string> JunkFileExtensions = [
+	public static readonly ImmutableArray<string> JunkFileExtensions =
+	[
 		".bak",
 		".disable",
 		".tmp",
@@ -237,9 +238,9 @@ public static partial class Scanner
 		foreach (var issue in file.Issues)
 			problems.Add(new ProblemInfo(
 				ProblemType.Configuration,
-				Severity.Low,
+				mod == null && basePath == null ? Severity.Medium : Severity.Low,
 				$"{Path.GetFileName(issue.Path)} has invalid syntax{(issue.Line is { } n ? $" on line {n}" : string.Empty)}"
-				+ $"{(string.IsNullOrWhiteSpace(issue.Text) ? string.Empty : $": {issue.Text.Trim()}")}",
+				+ $"{(string.IsNullOrWhiteSpace(issue.Text) ? string.Empty : $": {issue.Text.Trim()}")}\n{issue.Message}",
 				issue.Path,
 				basePath,
 				mod,

@@ -24,12 +24,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Text.RegularExpressions;
-using IniParser;
-using IniParser.Exceptions;
-using IniParser.Model;
-using IniParser.Model.Configuration;
-using IniParser.Parser;
 
 namespace CollectiveModdingToolkit.Services;
 
@@ -37,31 +31,17 @@ namespace CollectiveModdingToolkit.Services;
 ///     A parsed INI file. Section and key names are case-insensitive.
 ///     Several files can be layered, later ones overriding earlier ones.
 /// </summary>
-public sealed partial class IniFile : ISettingsFile
+public sealed class IniFile : ISettingsFile
 {
-	[GeneratedRegex(@"^\s*[;#](.*)")]
-	private static partial Regex CommentRegex { get; }
-
-	private static readonly IniParserConfiguration ParserConfig = new()
-	{
-		AllowCreateSectionsOnFly = true,
-		AllowDuplicateKeys = true, // Tested in Fallout 4
-		AllowDuplicateSections = true, // Tested in Fallout 4
-		AllowKeysWithoutSection = true,
-		AssigmentSpacer = string.Empty,
-		CaseInsensitive = true, // Tested in Fallout 4
-		CommentRegex = CommentRegex,
-		SkipInvalidLines = false, // Collected in parser.Errors
-		ThrowExceptionsOnError = false,
-	};
-
-	private readonly IniData _data;
+	private static readonly string[] GameInis = ["Fallout4.ini", "Fallout4Custom.ini", "Fallout4Prefs.ini"];
 
 	private readonly List<SettingsIssue> _issues;
 
-	private IniFile(IniData data, string path, List<SettingsIssue> issues, IReadOnlyList<IniFile>? layers = null)
+	private readonly Dictionary<string, Dictionary<string, (string Key, string Value)>> _sections =
+		new(StringComparer.OrdinalIgnoreCase);
+
+	private IniFile(string path, List<SettingsIssue> issues, IReadOnlyList<IniFile>? layers = null)
 	{
-		_data = data;
 		Path = path;
 		_issues = issues;
 		Layers = layers ?? [this];
@@ -78,15 +58,15 @@ public sealed partial class IniFile : ISettingsFile
 	/// <summary>The file this was read from. For layered files, the first one.</summary>
 	public string Path { get; }
 
-	public bool HasSection(string section) => _data.Sections.ContainsSection(section);
+	public bool HasSection(string section) => _sections.ContainsKey(section);
 
 	/// <summary>Whether the key exists, even if its value is empty.</summary>
-	public bool Has(string section, string key) => _data.Sections.ContainsSection(section) &&
-	                                               _data[section].ContainsKey(key);
+	public bool Has(string section, string key) =>
+		_sections.TryGetValue(section, out var keys) && keys.ContainsKey(key);
 
 	/// <returns>The raw value, or null if the section or key is missing.</returns>
 	public string? Get(string section, string key) =>
-		Has(section, key) ? _data[section][key] : null;
+		_sections.TryGetValue(section, out var keys) && keys.TryGetValue(key, out var entry) ? entry.Value : null;
 
 	public bool TryGetInt(string section, string key, out int value)
 	{
@@ -116,14 +96,54 @@ public sealed partial class IniFile : ISettingsFile
 		Layers.FirstOrDefault(l =>
 			System.IO.Path.GetFileName(l.Path).Equals(fileName, StringComparison.OrdinalIgnoreCase));
 
-	/// <summary>Reads a single file.</summary>
+	/// <summary>Reads a single file. Invalid lines are skipped and reported in <see cref="Issues" />.</summary>
 	/// <exception cref="IOException" />
 	/// <exception cref="UnauthorizedAccessException" />
-	/// <exception cref="ParsingException" />
 	public static IniFile Read(string path)
 	{
-		var data = Parse(path, out var issues);
-		return new IniFile(data, path, issues);
+		var issues = new List<SettingsIssue>();
+		var file = new IniFile(path, issues);
+		var bytes = File.ReadAllBytes(path);
+		var isGameIni = System.IO.Path.GetFileName(path) is { } name &&
+		                GameInis.Contains(name, StringComparer.OrdinalIgnoreCase);
+		var (encoding, bomLength) = DetectEncoding(bytes);
+		if (isGameIni)
+		{
+			// The game's own Fallout4Prefs.ini and Fallout4_Default.ini are plain ASCII/UTF-8 with no BOM.
+			var problem = bomLength > 0
+				? $"File is saved as {encoding.EncodingName} with a byte order mark (BOM). Save it as UTF-8 without BOM or the first section will be skipped by the game."
+				: !IsValidUtf8(bytes)
+					? "File is not valid UTF-8. Save it as UTF-8 without BOM or the game may fail to read it."
+					: null;
+			if (problem != null) issues.Add(new SettingsIssue(path, 1, null, problem));
+		}
+
+		var text = encoding.GetString(bytes, bomLength, bytes.Length - bomLength);
+		file.Parse([.. text.Split('\n').Select(l => l.TrimEnd('\r'))], issues);
+		return file;
+	}
+
+	private static (Encoding Encoding, int BomLength) DetectEncoding(byte[] b) => b switch
+	{
+		[0xFF, 0xFE, 0, 0, ..] => (new UTF32Encoding(false, false), 4),
+		[0, 0, 0xFE, 0xFF, ..] => (new UTF32Encoding(true, false), 4),
+		[0xEF, 0xBB, 0xBF, ..] => (Encoding.UTF8, 3),
+		[0xFF, 0xFE, ..] => (Encoding.Unicode, 2),
+		[0xFE, 0xFF, ..] => (Encoding.BigEndianUnicode, 2),
+		_ => (Encoding.UTF8, 0),
+	};
+
+	private static bool IsValidUtf8(byte[] bytes)
+	{
+		try
+		{
+			_ = new UTF8Encoding(false, true).GetString(bytes);
+			return true;
+		}
+		catch (DecoderFallbackException)
+		{
+			return false;
+		}
 	}
 
 	/// <summary>
@@ -133,7 +153,6 @@ public sealed partial class IniFile : ISettingsFile
 	/// <returns>Null if none of the files exist.</returns>
 	/// <exception cref="IOException" />
 	/// <exception cref="UnauthorizedAccessException" />
-	/// <exception cref="ParsingException" />
 	public static IniFile? ReadLayered(params string[] paths)
 	{
 		List<IniFile> layers = [];
@@ -144,11 +163,18 @@ public sealed partial class IniFile : ISettingsFile
 		if (layers.Count == 0) return null;
 		if (layers.Count == 1) return layers[0];
 
-		// Merge into a copy so the first layer stays exactly what its file says.
-		var merged = (IniData)layers[0]._data.Clone();
-		foreach (var layer in layers.Skip(1)) merged.Merge(layer._data);
+		var merged = new IniFile(layers[0].Path, [.. layers.SelectMany(l => l._issues)], layers);
+		foreach (var layer in layers)
+		foreach (var (section, keys) in layer._sections)
+		{
+			if (!merged._sections.TryGetValue(section, out var target))
+				merged._sections[section] =
+					target = new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase);
 
-		return new IniFile(merged, layers[0].Path, [.. layers.SelectMany(l => l._issues)], layers);
+			foreach (var (name, entry) in keys) target[name] = entry;
+		}
+
+		return merged;
 	}
 
 	/// <summary>Like <see cref="Read" />, but returns null instead of throwing if the file is missing or unreadable.</summary>
@@ -158,32 +184,114 @@ public sealed partial class IniFile : ISettingsFile
 		{
 			return File.Exists(path) ? Read(path) : null;
 		}
-		catch (Exception e) when (e is IOException or UnauthorizedAccessException or ParsingException)
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
 		{
 			Log.Error($"Unable to read INI {path}", e);
 			return null;
 		}
 	}
 
-	private static IniData Parse(string path, out List<SettingsIssue> issues)
+	/// <summary>
+	///     Lenient line-by-line parse. Syntax errors are reported and skipped. Duplicate keys are reported and the last value
+	///     is kept.
+	/// </summary>
+	private void Parse(string[] lines, List<SettingsIssue> issues)
 	{
-		var parser = new IniDataParser(ParserConfig);
-		var data = new FileIniDataParser(parser).ReadFile(path, Encoding.UTF8);
-		issues = [];
-		if (parser.HasError)
-			foreach (var e in parser.Errors)
-				issues.Add(e is ParsingException p
-					? new SettingsIssue(path, p.LineNumber, p.LineValue, "Invalid syntax.")
-					: new SettingsIssue(path, null, null, e.Message));
+		Dictionary<string, (string Key, string Value)>? current = null;
+		var currentName = string.Empty;
+		Dictionary<string, int> firstSeen = new(StringComparer.OrdinalIgnoreCase);
 
-		return data;
+		for (var i = 0; i < lines.Length; i++)
+		{
+			var raw = lines[i];
+			var number = i + 1;
+
+			var invisible = FindInvisible(raw);
+			if (invisible.Count > 0)
+			{
+				var names = string.Join(", ", invisible.Select(c => $"U+{(int)c:X4}").Distinct());
+				issues.Add(new SettingsIssue(Path, number, MakeVisible(raw),
+					$"Contains [bad]invisible characters ({names})[/bad]. The game skips or crashes on lines like this."));
+				continue;
+			}
+
+			var line = raw.Trim();
+			if (line.Length == 0 || line[0] is ';' or '#') continue;
+
+			if (line[0] == '[')
+			{
+				var close = line.IndexOf(']');
+				if (close < 0 || (line[(close + 1)..].Trim() is { Length: > 0 } rest && rest[0] is not (';' or '#')))
+				{
+					issues.Add(new SettingsIssue(Path, number, raw, "[bad]Invalid section header[/bad]."));
+					continue;
+				}
+
+				var name = line[1..close].Trim();
+				currentName = name;
+				if (!_sections.TryGetValue(name, out current))
+					_sections[name] =
+						current = new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase);
+
+				continue;
+			}
+
+			var eq = line.IndexOf('=');
+			if (eq <= 0)
+			{
+				issues.Add(new SettingsIssue(Path, number, raw,
+					eq == 0
+						? "[bad]Setting has no name[/bad]."
+						: "[bad]Not a section, setting, or comment[/bad]. Settings need an '='."));
+				continue;
+			}
+
+			if (current == null)
+			{
+				issues.Add(new SettingsIssue(Path, number, raw, "Setting is [bad]before any [Section][/bad]."));
+				continue;
+			}
+
+			var key = line[..eq].Trim();
+			if (!firstSeen.TryAdd($"{currentName}\0{key}", number))
+				issues.Add(new SettingsIssue(Path, number, raw,
+					$"[warning]Duplicate setting[/warning] (first on line {firstSeen[$"{currentName}\0{key}"]}). [accent]Remove the extra lines[/accent] so it's clear which value applies."));
+
+			current[key] = (key, line[(eq + 1)..].Trim());
+		}
+	}
+
+	/// <summary>Control (except tab) and format characters, such as zero-width space or byte order mark.</summary>
+	private static List<char> FindInvisible(string line)
+	{
+		List<char> found = [];
+		foreach (var c in line)
+			if (c != '\t' && CharUnicodeInfo.GetUnicodeCategory(c) is UnicodeCategory.Format or UnicodeCategory.Control
+				    or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator)
+				found.Add(c);
+
+		return found;
+	}
+
+	/// <summary>Replaces invisible characters with a visible <c>&lt;U+XXXX&gt;</c> marker.</summary>
+	private static string MakeVisible(string line)
+	{
+		StringBuilder sb = new();
+		foreach (var c in line)
+			if (c != '\t' && CharUnicodeInfo.GetUnicodeCategory(c) is UnicodeCategory.Format or UnicodeCategory.Control
+				    or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator)
+				sb.Append($"<U+{(int)c:X4}>");
+			else
+				sb.Append(c);
+
+		return sb.ToString();
 	}
 
 	/// <returns>The names of the keys in the section, empty if it's missing.</returns>
 	public IEnumerable<string> Keys(string section)
 	{
-		if (!_data.Sections.ContainsSection(section)) yield break;
+		if (!_sections.TryGetValue(section, out var keys)) yield break;
 
-		foreach (var key in _data[section]) yield return key.KeyName;
+		foreach (var entry in keys.Values) yield return entry.Key;
 	}
 }
