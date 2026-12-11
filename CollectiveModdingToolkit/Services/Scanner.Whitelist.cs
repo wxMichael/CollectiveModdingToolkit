@@ -64,9 +64,11 @@ public static partial class Scanner
 		[ProblemType.EmptyFile] =
 		[
 			new Whitelist(WhitelistKey.FileName,
+				// Who's the General
 				"0001A941_1.hkx",
 				"00023D79_1.hkx",
 				"000D9CA6_1.hkx",
+
 				"CellOffsetGenerator_Custom.toml",
 				"Hydra_Custom.toml"
 			),
@@ -74,19 +76,24 @@ public static partial class Scanner
 		[ProblemType.FileCopy] =
 		[
 			new Whitelist(WhitelistKey.FileName,
+				// Material and Model Fixes
 				"DLC04_BillboardNukaQuantumNukaQuartz - copy.BGSM"
 			),
 		],
 		[ProblemType.MaterialBlendNoDecal] =
 		[
 			new Whitelist(WhitelistKey.FileName,
+				// Material and Model Fixes
 				"VltNULLforSWAP.BGSM"
 			),
 		],
 		[ProblemType.MaterialUnneededAlpha] =
 		[
 			new Whitelist(WhitelistKey.FileName,
-				"WaterCoastFoamTile_n.DDS"
+				"WaterCoastFoamTile_n.DDS",
+
+				// Material and Model Fixes
+				"ColorNormalSpecUtility.dds"
 			),
 		],
 		[ProblemType.TextureUnneededAlpha] =
@@ -98,7 +105,10 @@ public static partial class Scanner
 			new Whitelist(WhitelistKey.RelativePathPrefix,
 				"Textures/LOD/",
 				"Textures/DLC04/LOD/",
-				"Textures/Missing/LOD/"
+				"Textures/Missing/LOD/",
+
+				// Material and Model Fixes
+				"Textures/Effects/ColorNormalSpecUtility.dds"
 			),
 		],
 		[ProblemType.TextureNonStandardFormat] =
@@ -112,13 +122,36 @@ public static partial class Scanner
 		[ProblemType.MaterialSlotMismatch] =
 		[
 			new Whitelist(WhitelistKey.RelativePath,
+				// Material and Model Fixes
 				"Textures/Shared/Black01_d.DDS",
 				"Textures/Shared/Blue_d.DDS",
-				"Textures/dlc01/effects/darkswirlsinverttilelite_n_n.dds",
+				"Textures/DLC01/Effects/DarkSwirlsInvertTileLite_n_n.dds",
 				"Textures/DLC03/Effects/DLC03_DarkSwirlsInvertTileLite_n_n.dds",
 				"Textures/Effects/SmokeBurstsDistort_d.dds",
-				"Textures/effects/icetile_n.dds",
-				"Textures/effects/colorutilitywurblelitenormal_n.dds"
+				"Textures/Effects/IceTile_n.DDS",
+				"Textures/Effects/ColorUtilityWurbleLiteNormal_n.DDS",
+
+				// PRP
+				"Textures/Architecture/Buildings/BldStreaks01_d.DDS"
+			),
+		],
+		[ProblemType.MaterialNonStandardFormat] =
+		[
+			new Whitelist(WhitelistKey.RelativePath,
+				// Material and Model Fixes
+				"Textures/Shared/Black01_d.DDS",
+				"Textures/Shared/Blue_d.DDS",
+				"Textures/Effects/ColorWhiteUtility.DDS"
+			),
+		],
+		[ProblemType.MaterialMissingChannel] =
+		[
+			new Whitelist(WhitelistKey.RelativePath,
+				// Material and Model Fixes
+				"Textures/DLC01/Effects/DarkSwirlsInvertTileLite_n_n.dds",
+				"Textures/DLC03/Effects/DLC03_DarkSwirlsInvertTileLite_n_n.dds",
+				"Textures/Effects/IceTile_n.DDS",
+				"Textures/Effects/ColorUtilityWurbleLiteNormal_n.DDS"
 			),
 		],
 	};
