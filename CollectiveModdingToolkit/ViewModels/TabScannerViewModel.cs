@@ -335,6 +335,7 @@ public partial class TabScannerViewModel : ViewModelBase
 	[RelayCommand(CanExecute = nameof(CanStartScan))]
 	private async Task StartScan()
 	{
+		await _session.RefreshAsync();
 		var game = _session.Game;
 		if (game == null) return;
 
