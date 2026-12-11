@@ -112,7 +112,11 @@ public static partial class Scanner
 	public static readonly ImmutableArray<string> JunkFileNames = ["thumbs.db", "desktop.ini", ".ds_store"];
 
 	/// <summary>File extensions (case-insensitive) reported as junk.</summary>
-	public static readonly ImmutableArray<string> JunkFileExtensions = [".tmp", ".bak"];
+	public static readonly ImmutableArray<string> JunkFileExtensions = [
+		".bak",
+		".disable",
+		".tmp",
+	];
 
 	/// <summary>Formats that are often used by mistake, and what the game expects instead.</summary>
 	private static readonly Dictionary<string, string[]> ProperFormats = new()
