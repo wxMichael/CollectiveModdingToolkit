@@ -194,12 +194,24 @@ public static class MaterialChecker
 
 			var enabled = (bool)option.GetValue(material);
 			var hasTexture = !string.IsNullOrWhiteSpace(slot.Path);
-			if (enabled && !hasTexture)
-				lines.Add(
-					$"[b]{option.Label}[/b] is [warning]enabled[/warning], but [b]{slot.Field.Label}[/b] has [bad]no texture[/bad] set.");
-			else if (!enabled && hasTexture)
-				lines.Add(
-					$"[b]{slot.Field.Label}[/b] has a texture set ([i]{slot.Path.Trim()}[/i]), but [b]{option.Label}[/b] is [warning]disabled[/warning], so it [bad]isn't used[/bad].");
+			switch (enabled)
+			{
+				case true when !hasTexture:
+					lines.Add(
+						$"[b]{option.Label}[/b] is [warning]enabled[/warning], but [b]{slot.Field.Label}[/b] has [bad]no texture[/bad] set.");
+					break;
+				case false when hasTexture:
+				{
+					// Ignore a disabled option where enabling it would be an error.
+					if ((slotKind == TextureSlotKind.Environment && IsOptionEnabled(material, "bGlowmap")) ||
+					    (slotKind == TextureSlotKind.Glow && IsOptionEnabled(material, "bEnvironmentMapping")))
+						continue;
+
+					lines.Add(
+						$"[b]{slot.Field.Label}[/b] has a texture set ([i]{slot.Path.Trim()}[/i]), but [b]{option.Label}[/b] is [warning]disabled[/warning], so it [bad]isn't used[/bad].");
+					break;
+				}
+			}
 		}
 
 		if (lines.Count > 0)
