@@ -26,6 +26,7 @@ namespace CollectiveModdingToolkit.Models.FileTypes;
 public class Module(string name, string pathFull, FileOrigin? origin) : FileBase(name, pathFull, origin)
 {
 	public bool? IsLight { get; private set; }
+	public bool? IsMedium { get; private set; }
 	public double HEDRVersion { get; private set; }
 	public string OriginText => Origin?.DisplayName ?? "Unknown";
 
@@ -59,15 +60,9 @@ public class Module(string name, string pathFull, FileOrigin? origin) : FileBase
 		//if (HEDRVersion != 1 && HEDRVersion != 0.95)
 		//	IsUnknown = true;
 
-		if (Name.EndsWith(".esl", StringComparison.OrdinalIgnoreCase))
-		{
-			IsLight = true;
-		}
-		else
-		{
-			var flags = BitConverter.ToInt32(header, 8);
-			IsLight = (flags & Magic.Light) != 0;
-		}
+		var flags = BitConverter.ToInt32(header, 8);
+		IsLight = Name.EndsWith(".esl", StringComparison.OrdinalIgnoreCase) || (flags & Magic.Light) != 0;
+		IsMedium = (flags & Magic.Medium) != 0;
 
 		IsReadable = true;
 	}

@@ -25,6 +25,7 @@ namespace CollectiveModdingToolkit.Models;
 internal static class Magic
 {
 	internal const int Light = 0x0200;
+	internal const int Medium = 0x0400;
 	private static readonly Encoding CodePage = Encoding.ASCII;
 
 	internal static readonly byte[] TES4 = CodePage.GetBytes("TES4");

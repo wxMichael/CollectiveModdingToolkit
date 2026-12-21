@@ -36,6 +36,7 @@ namespace CollectiveModdingToolkit.Models;
 
 public partial class Game : ObservableObject
 {
+	private const int BaseModulesFull = 255;
 	private static readonly string[] DefaultBA2Suffixes = ["main", "textures", "voices_en"];
 
 	private static readonly string[] ModuleExtensions = [".esm", ".esl", ".esp"];
@@ -171,6 +172,14 @@ public partial class Game : ObservableObject
 	public SortedSet<string> Modules095 { get; } = new(StringComparer.OrdinalIgnoreCase);
 	public SortedSet<string> Modules100 { get; } = new(StringComparer.OrdinalIgnoreCase);
 	public SortedSet<string> ModulesFull { get; } = new(StringComparer.OrdinalIgnoreCase);
+	public SortedSet<string> ModulesMedium { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	///     Medium-flagged modules the game loads as Full because Medium support is missing. They're counted in
+	///     <see cref="ModulesFull" />.
+	/// </summary>
+	public SortedSet<string> ModulesMediumAsFull { get; } = new(StringComparer.OrdinalIgnoreCase);
+
 	public SortedSet<string> ModulesLight { get; } = new(StringComparer.OrdinalIgnoreCase);
 	public SortedSet<string> ModulesUnreadable { get; } = new(StringComparer.OrdinalIgnoreCase);
 	public SortedSet<string> ModulesUnknown { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -182,9 +191,10 @@ public partial class Game : ObservableObject
 	public bool IsAE => GameVersion == Models.GameVersion.Anniversary;
 
 	public int TotalArchives => ArchivesGeneral.Count + ArchivesTexture.Count;
-	public int TotalModules => ModulesFull.Count + ModulesLight.Count;
+	public int TotalModules => ModulesFull.Count + ModulesMedium.Count + ModulesLight.Count;
 
 	public StatusLevel ModulesFullStatus => Status.ForLimit(ModulesFull.Count, MaxModulesFull);
+	public StatusLevel ModulesMediumStatus => Status.ForLimit(ModulesMedium.Count, MaxModulesMedium);
 	public StatusLevel ModulesLightStatus => Status.ForLimit(ModulesLight.Count, MaxModulesLight);
 	public StatusLevel TotalModulesStatus => Status.ForLimit(TotalModules, TotalModulesMax);
 
@@ -208,9 +218,21 @@ public partial class Game : ObservableObject
 
 	public int MaxArchivesTexture => IsAE ? 1023 : 255;
 	public int TotalArchivesMax => MaxArchivesGeneral + MaxArchivesTexture;
-	public static int MaxModulesFull { get; } = 254;
+
+	/// <summary>Light and Medium modules each reserve one Full load order slot.</summary>
+	public int MaxModulesFull => BaseModulesFull - (LightModulesEnabled ? 1 : 0) - (MediumModulesEnabled ? 1 : 0);
+
+	public static int MaxModulesMedium { get; } = 254;
 	public static int MaxModulesLight { get; } = 4096;
-	public static int TotalModulesMax { get; } = MaxModulesFull + MaxModulesLight;
+
+	/// <summary>Whether the game can currently load Medium modules, either natively or with an installed mod.</summary>
+	public bool MediumModulesEnabled { get; private set; }
+
+	/// <summary>Whether the game can currently load Light modules.</summary>
+	public bool LightModulesEnabled { get; private set; }
+
+	public int TotalModulesMax => MaxModulesFull + (MediumModulesEnabled ? MaxModulesMedium : 0) +
+	                              (LightModulesEnabled ? MaxModulesLight : 0);
 
 	private IniFile? Config { get; set; }
 	private IniFile? Prefs { get; set; }
@@ -463,9 +485,15 @@ public partial class Game : ObservableObject
 		ModulesUnreadable.Clear();
 		ModulesUnknown.Clear();
 		ModulesFull.Clear();
+		ModulesMedium.Clear();
+		ModulesMediumAsFull.Clear();
 		ModulesLight.Clear();
 		Modules100.Clear();
 		Modules095.Clear();
+
+		LightModulesEnabled = IsModuleTypeEnabled(Profile.LightModules, out _);
+		MediumModulesEnabled = IsModuleTypeEnabled(Profile.MediumModules, out var mediumModFound);
+		MediumMastersFound = mediumModFound;
 
 		foreach (var (moduleName, module) in ModulesWinning)
 		{
@@ -491,10 +519,41 @@ public partial class Game : ObservableObject
 					break;
 			}
 
-			if (module.IsLight == true)
+			// Each module is in exactly one list. A module flagged as a type the game can't load is loaded as Full.
+			// One flagged as both Light and Medium is undefined; Light wins (and is reported elsewhere).
+			if (module.IsLight == true && LightModulesEnabled)
+			{
 				ModulesLight.Add(moduleName);
+			}
+			else if (module.IsMedium == true && module.IsLight != true && MediumModulesEnabled)
+			{
+				ModulesMedium.Add(moduleName);
+			}
 			else
+			{
 				ModulesFull.Add(moduleName);
+				if (module.IsMedium == true && module.IsLight != true) ModulesMediumAsFull.Add(moduleName);
+			}
+		}
+	}
+
+	/// <summary>
+	///     Whether the game loads a module type, and for one that needs a mod, whether the mod was found.
+	///     A mod that can't be detected is assumed installed.
+	/// </summary>
+	private bool IsModuleTypeEnabled(ModuleTypeSupport support, out bool modFound)
+	{
+		modFound = false; // Only set when a mod is what provides the support.
+		switch (support.Support.ToLowerInvariant())
+		{
+			case ModuleSupportKind.Native:
+				return true;
+			case ModuleSupportKind.Mod:
+				if (support.ModFile == null) return true;
+				modFound = Directory.Exists(F4SEPath) && FileExistsInGame(Path.Combine(F4SEPath, support.ModFile));
+				return modFound;
+			default:
+				return false;
 		}
 	}
 

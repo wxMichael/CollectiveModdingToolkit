@@ -41,7 +41,38 @@ public sealed record GameDefinition(
 	IReadOnlyList<string> DlcMasters,
 	string? CccFile,
 	GameStoreIds? Stores = null,
-	IReadOnlyList<string>? Features = null);
+	IReadOnlyList<string>? Features = null,
+	ModuleSupport? Modules = null);
+
+/// <summary>How a game handles a kind of module (Light/ESL or Medium/ESH).</summary>
+public static class ModuleSupportKind
+{
+	/// <summary>The game doesn't know the module type; a module flagged as it loads as a Full module.</summary>
+	public const string None = "none";
+
+	/// <summary>The game supports it by itself.</summary>
+	public const string Native = "native";
+
+	/// <summary>The game only supports it with a mod, see <see cref="ModuleTypeSupport.ModFile" />.</summary>
+	public const string Mod = "mod";
+}
+
+/// <summary>Support for one kind of module.</summary>
+/// <param name="Support">One of <see cref="ModuleSupportKind" />.</param>
+/// <param name="ModFile">
+///     For <see cref="ModuleSupportKind.Mod" />: the file, relative to the game's script extender plugins folder, whose
+///     presence means the mod is installed. Null if the mod can't be detected, in which case support is assumed.
+/// </param>
+/// <param name="ModName">Display name of the mod.</param>
+/// <param name="ModUrl">Where to download the mod.</param>
+public sealed record ModuleTypeSupport(
+	string Support = ModuleSupportKind.None,
+	string? ModFile = null,
+	string? ModName = null,
+	string? ModUrl = null);
+
+/// <summary>Which module types a game supports. Full modules are always supported.</summary>
+public sealed record ModuleSupport(ModuleTypeSupport? Light = null, ModuleTypeSupport? Medium = null);
 
 /// <summary>Names of the optional things a game supports. The app hides tabs for the ones a game lacks.</summary>
 public static class GameFeature
@@ -130,6 +161,12 @@ public sealed class GameProfile
 	public IReadOnlyList<string> RequiredGameVersions => Variant?.RequiredGameVersions ?? [];
 
 	public string? CccFile => Definition.CccFile;
+
+	/// <summary>Support for Light (ESL) modules. Games that don't say otherwise don't have them.</summary>
+	public ModuleTypeSupport LightModules => Definition.Modules?.Light ?? new ModuleTypeSupport();
+
+	/// <summary>Support for Medium modules. Games that don't say otherwise don't have them.</summary>
+	public ModuleTypeSupport MediumModules => Definition.Modules?.Medium ?? new ModuleTypeSupport();
 
 	/// <summary>Whether the game supports a <see cref="GameFeature" />.</summary>
 	public bool Has(string feature) =>

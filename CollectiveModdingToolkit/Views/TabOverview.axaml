@@ -302,6 +302,19 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					           ctrl:Status.Level="{Binding BASSStatus}"
 					           ToolTip.Tip="{Binding BASSTip}" />
 				</Grid>
+
+				<Grid ColumnDefinitions="*,Auto"
+				      IsVisible="{Binding MediumMastersPath, Converter={x:Static ObjectConverters.IsNotNull}}">
+					<TextBlock Grid.Column="0"
+					           Text="MediumMasters:"
+					           HorizontalAlignment="Right" />
+					<TextBlock Grid.Column="1"
+					           MinWidth="95"
+					           Padding="5,0,0,0"
+					           Text="{Binding MediumMastersText}"
+					           ctrl:Status.Level="{Binding MediumMastersStatus}"
+					           ToolTip.Tip="{Binding MediumMastersTip}" />
+				</Grid>
 			</StackPanel>
 		</ctrl:GroupBox>
 
@@ -503,11 +516,14 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 			<StackPanel x:DataType="models:Game">
 				<Grid Classes="Table"
 				      ColumnDefinitions="Auto,Auto,*"
-				      RowDefinitions="Auto,Auto,Auto,Auto">
+				      RowDefinitions="Auto,Auto,Auto,Auto,Auto">
 
 					<ToolTip.Tip>
 						<TextBlock>
-							<Bold>Full modules</Bold> include all non-<Bold>Light</Bold> modules.<LineBreak />
+							<Bold>Full modules</Bold> include all modules that aren't <Bold>Light</Bold> or loaded as <Bold>Medium</Bold>.
+							<LineBreak />
+							<Bold>Medium modules</Bold> are <Bold>Medium-flagged</Bold>. They're only counted when the game supports them; otherwise they're loaded as Full modules.
+							<LineBreak />
 							<Bold>Light modules</Bold> are <Bold>ESL-flagged</Bold> and/or have the <Bold>.esl</Bold>
 							extension.
 							<LineBreak />
@@ -532,32 +548,46 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 					<TextBlock Grid.Row="1"
 					           Grid.Column="0"
-					           Text="Light:" />
+					           IsVisible="{Binding MediumModulesEnabled}"
+					           Text="Medium:" />
 					<TextBlock Grid.Row="1"
 					           Grid.Column="1"
-					           Text="{Binding ModulesLight.Count, StringFormat='{}{0,5}'}"
-					           ctrl:Status.Level="{Binding ModulesLightStatus}" />
+					           IsVisible="{Binding MediumModulesEnabled}"
+					           Text="{Binding ModulesMedium.Count, StringFormat='{}{0,5}'}"
+					           ctrl:Status.Level="{Binding ModulesMediumStatus}" />
 					<TextBlock Grid.Row="1"
 					           Grid.Column="2"
-					           Text="{Binding MaxModulesLight, StringFormat=' / {0}'}" />
+					           IsVisible="{Binding MediumModulesEnabled}"
+					           Text="{Binding MaxModulesMedium, StringFormat=' /  {0}'}" />
 
 					<TextBlock Grid.Row="2"
 					           Grid.Column="0"
-					           Text="Total:" />
+					           Text="Light:" />
 					<TextBlock Grid.Row="2"
+					           Grid.Column="1"
+					           Text="{Binding ModulesLight.Count, StringFormat='{}{0,5}'}"
+					           ctrl:Status.Level="{Binding ModulesLightStatus}" />
+					<TextBlock Grid.Row="2"
+					           Grid.Column="2"
+					           Text="{Binding MaxModulesLight, StringFormat=' / {0}'}" />
+
+					<TextBlock Grid.Row="3"
+					           Grid.Column="0"
+					           Text="Total:" />
+					<TextBlock Grid.Row="3"
 					           Grid.Column="1"
 					           Text="{Binding TotalModules, StringFormat='{}{0,5}'}"
 					           ctrl:Status.Level="{Binding TotalModulesStatus}" />
-					<TextBlock Grid.Row="2"
+					<TextBlock Grid.Row="3"
 					           Grid.Column="2"
 					           Text="{Binding TotalModulesMax, StringFormat=' / {0}'}" />
 
-					<TextBlock Grid.Row="3"
+					<TextBlock Grid.Row="4"
 					           Grid.Column="0"
 					           Text="Unreadable:"
 					           Classes="Neutral"
 					           Classes.Bad="{Binding HasModulesUnreadable}" />
-					<TextBlock Grid.Row="3"
+					<TextBlock Grid.Row="4"
 					           Grid.Column="1"
 					           Text="{Binding ModulesUnreadable.Count, StringFormat='{}{0,5}'}"
 					           Classes="Neutral"

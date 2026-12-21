@@ -27,6 +27,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using CollectiveModdingToolkit.Managers;
 using CollectiveModdingToolkit.Models.FileTypes;
+using CollectiveModdingToolkit.Models.Games;
 using CollectiveModdingToolkit.Services;
 using Microsoft.Win32;
 
@@ -86,6 +87,21 @@ public partial class Game
 	/// <summary>Only shown when it's missing and needed or found and not needed.</summary>
 	public string? BASSTip { get; private set; }
 
+	/// <summary>Medium module support mod (MediumMasters.dll), or null if the game doesn't need one.</summary>
+	public string? MediumMastersPath { get; private set; }
+
+	public bool MediumMastersFound { get; private set; }
+	public string MediumMastersText => MediumMastersFound ? "Installed" : "Not Found";
+
+	public StatusLevel MediumMastersStatus => MediumMastersFound ? StatusLevel.Good :
+		ModulesMediumAsFull.Count > 0 ? StatusLevel.Bad : StatusLevel.Neutral;
+
+	public string? MediumMastersTip => MediumMastersFound
+		? null
+		: ModulesMediumAsFull.Count > 0
+			? $"{ModulesMediumAsFull.Count} enabled Medium module(s) are loaded as Full modules without it."
+			: "Only needed if you use Medium modules.";
+
 	private void AddProblem(
 		ProblemType type,
 		Severity severity,
@@ -130,6 +146,7 @@ public partial class Game
 			         ("binaries", CheckBinaries),
 			         ("address library", CheckAddressLibrary),
 			         ("backported archive2 support system", CheckBASS),
+			         ("medium masters", CheckMediumMasters),
 			         ("high dpi", CheckHighDpi),
 			         ("archives", CheckArchives),
 			         ("modules", CheckModules),
@@ -320,6 +337,28 @@ public partial class Game
 		}
 	}
 
+	private void CheckMediumMasters()
+	{
+		MediumMastersPath = null;
+		var support = Profile.MediumModules;
+		if (!support.Support.Equals(ModuleSupportKind.Mod, StringComparison.OrdinalIgnoreCase) ||
+		    support.ModFile == null) return;
+
+		MediumMastersPath = Path.Combine(F4SEPath, support.ModFile);
+		if (MediumMastersFound || ModulesMediumAsFull.Count == 0) return;
+
+		var modName = support.ModName ?? support.ModFile;
+		AddProblem(
+			ProblemType.FileNotFound,
+			Severity.Medium,
+			$"{ModulesMediumAsFull.Count} Medium module(s) are enabled, but {modName} ({support.ModFile}) was [bad]not found[/bad]. Without it, {Name} loads them as [accent]Full[/accent] modules, using up Full slots.",
+			MediumMastersPath,
+			solution: $"[accent]Download and install[/accent] {modName}, or disable the Medium modules.",
+			solutionType: SolutionType.DownloadMod,
+			url: support.ModUrl,
+			itemList: [.. ModulesMediumAsFull]);
+	}
+
 	[LibraryImport("user32.dll")]
 	private static partial uint GetDpiForSystem();
 
@@ -431,10 +470,21 @@ public partial class Game
 				solution: "Convert modules to Light (ESL) where possible, or remove some.",
 				url: UrlEslGuide);
 
+		if (ModulesMedium.Count > MaxModulesMedium)
+			AddProblem(ProblemType.LimitExceeded, Severity.Critical,
+				$"You have {ModulesMedium.Count} Medium modules enabled. The limit is {MaxModulesMedium}.",
+				solution: "Convert modules to Light (ESL) where possible, merge, or remove some.");
+
 		if (ModulesLight.Count > MaxModulesLight)
 			AddProblem(ProblemType.LimitExceeded, Severity.Critical,
 				$"You have {ModulesLight.Count} Light modules enabled. The limit is {MaxModulesLight}.",
 				solution: "Remove or merge modules. Merging with zMerge is risky and can break mods.");
+
+		foreach (var (moduleName, module) in ModulesWinning)
+			if (module is { IsLight: true, IsMedium: true })
+				AddProblem(ProblemType.InvalidModule, Severity.Critical,
+					$"[accent]{moduleName}[/accent] is [bad]flagged as both Light and Medium[/bad]. Modules should only be one or the other, and having both has [warning]undefined behavior[/warning].",
+					solution: "Report it to the author, or remove whicher flag is not valid or intended.");
 
 		foreach (var name in ModulesUnreadable)
 		{

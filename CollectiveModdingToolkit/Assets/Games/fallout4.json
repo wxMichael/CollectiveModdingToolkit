@@ -22,6 +22,17 @@
 		"materials",
 		"downgrader"
 	],
+	"modules": {
+		"light": {
+			"support": "native"
+		},
+		"medium": {
+			"support": "mod",
+			"modFile": "MediumMasters.dll",
+			"modName": "Medium Masters",
+			"modUrl": "https://www.nexusmods.com/fallout4/mods/0000"
+		}
+	},
 	"stores": {
 		"steamAppId": 377160,
 		"gogGameId": "1998527297",
