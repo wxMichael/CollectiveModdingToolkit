@@ -20,6 +20,7 @@
 
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using CollectiveModdingToolkit.Models.FileTypes;
 using CollectiveModdingToolkit.Models.Games;
 
 namespace CollectiveModdingToolkit.Services;
@@ -40,4 +41,5 @@ internal sealed record VortexManifestFile(string? RelPath, string? Source);
 [JsonSerializable(typeof(VortexManifest))]
 [JsonSerializable(typeof(GameDefinition))]
 [JsonSerializable(typeof(VariantDefinition))]
+[JsonSerializable(typeof(StringTableManifest))]
 internal sealed partial class AppJsonContext : JsonSerializerContext;

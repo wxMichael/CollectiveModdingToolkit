@@ -274,6 +274,10 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 							                    IsChecked="{Binding Settings.ScanModuleIssues}"
 							                    Description="Check modules (.esm/.esl/.esp) for issues, both in terms of structure and content." />
 
+							<ctrl:SettingOption Header="Strings Issues"
+							                    IsChecked="{Binding Settings.ScanStringIssues}"
+							                    Description="Check string tables for corrupt structure, wrong encoding, and mismatches with the base game files." />
+
 							<ctrl:SettingOption Header="Problem Overrides"
 							                    IsChecked="{Binding Settings.ScanProblemOverrides}"
 							                    Description="Check for overrides that typically cause issues, such as outdated F4SE script files or loose AnimTextData folders." />
@@ -513,6 +517,29 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					           Text="Archives (BA2): Kinds of problem to report" />
 
 					<ItemsControl ItemsSource="{Binding ArchiveProblems}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<StackPanel Spacing="4" />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:ProblemToggle">
+								<ctrl:SettingOption Header="{Binding Header}"
+								                    IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+
+					<ctrl:SettingOption Header="Strings Issues"
+					                    Margin="0,10,0,0"
+					                    IsChecked="{Binding Settings.ScanStringIssues}"
+					                    Description="Check string tables for corrupt structure, wrong encoding, and mismatches with the base game files." />
+
+					<TextBlock Classes="Small"
+					           Margin="0,6,0,0"
+					           Text="Strings: Kinds of problem to report" />
+
+					<ItemsControl ItemsSource="{Binding StringProblems}">
 						<ItemsControl.ItemsPanel>
 							<ItemsPanelTemplate>
 								<StackPanel Spacing="4" />

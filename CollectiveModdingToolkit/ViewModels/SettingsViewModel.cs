@@ -185,12 +185,18 @@ public sealed partial class SettingsViewModel : ViewModelBase
 	public IReadOnlyList<ProblemToggle> ModuleProblems { get; } = Toggles(
 		ProblemType.InvalidModule, ProblemType.ModuleMissingMaster, ProblemType.ModuleInvalidWorkshopObject);
 
+	/// <summary>Kinds of problem reported on string tables.</summary>
+	public IReadOnlyList<ProblemToggle> StringProblems { get; } = Toggles(
+		ProblemType.InvalidStringTable, ProblemType.StringTableSize, ProblemType.StringTableEntries,
+		ProblemType.StringTableEncoding, ProblemType.StringTableMismatch);
+
 	/// <summary>Kinds of problem about archives, which no other scan option covers.</summary>
 	public IReadOnlyList<ProblemToggle> ArchiveProblems { get; } = Toggles(
 		ProblemType.InvalidArchive, ProblemType.InvalidArchiveName);
 
 	internal IEnumerable<ProblemToggle> AllProblemToggles =>
-		TextureProblems.Concat(FileProblems).Concat(MaterialProblems).Concat(ModuleProblems).Concat(ArchiveProblems);
+		TextureProblems.Concat(FileProblems).Concat(MaterialProblems).Concat(ModuleProblems).Concat(StringProblems)
+			.Concat(ArchiveProblems);
 
 	partial void OnSelectedGameChanged(GameCatalog.Choice? value)
 	{

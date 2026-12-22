@@ -44,6 +44,7 @@ public sealed record ScanOptions(
 	bool TextureIssues,
 	bool MaterialIssues,
 	bool ModuleIssues,
+	bool StringIssues,
 	bool BestPractices,
 	bool ReadArchives,
 	bool BaseGame,
@@ -58,7 +59,7 @@ public sealed record ScanOptions(
 	/// <summary>True if any option needs the Data folder walked. Overview Issues and Module Issues don't.</summary>
 	public bool NeedsFileWalk =>
 		WrongFormat || LoosePrevis || JunkFiles || ProblemOverrides || TextureIssues || MaterialIssues ||
-		ModSettings || BadModFiles;
+		StringIssues || ModSettings || BadModFiles;
 
 	public bool Any => OverviewIssues || NeedsFileWalk || ModuleIssues || GameSettings;
 
@@ -66,7 +67,7 @@ public sealed record ScanOptions(
 		new(
 			s.ScanOverviewIssues, s.ScanWrongFormat, s.ScanLoosePrevis, s.ScanJunkFiles, s.ScanProblemOverrides,
 			s.ScanRaceSubgraphs, s.ScanTextureIssues,
-			s.ScanMaterialIssues, s.ScanModuleIssues, s.ScanBestPractices, s.ScanReadArchives,
+			s.ScanMaterialIssues, s.ScanModuleIssues, s.ScanStringIssues, s.ScanBestPractices, s.ScanReadArchives,
 			s.ScanBaseGame, s.ScanDLC, s.ScanCC, s.ScanGameSettings, s.ScanModSettings, s.ScanBadModFiles,
 			s.ScanDisabledProblems, s.ScanDisabledJunk);
 }
@@ -196,7 +197,7 @@ public static partial class Scanner
 		{
 			options.WrongFormat, options.LoosePrevis, options.JunkFiles,
 			options.ProblemOverrides, options.TextureIssues, options.MaterialIssues,
-			options.BestPractices, options.ModSettings, options.BadModFiles,
+			options.BestPractices, options.StringIssues, options.ModSettings, options.BadModFiles,
 		}.Count(static b => b);
 
 		var tracker = new ScanProgress(progressStep, progressOverall,
@@ -412,7 +413,8 @@ public static partial class Scanner
 		var archivesEnabled = new HashSet<string>(game.ArchivesEnabled, StringComparer.OrdinalIgnoreCase);
 		var readArchives = options.ReadArchives &&
 		                   (options.WrongFormat || options.JunkFiles || options.ProblemOverrides ||
-		                    options.TextureIssues || options.MaterialIssues || options.BadModFiles);
+		                    options.TextureIssues || options.MaterialIssues || options.StringIssues ||
+		                    options.BadModFiles);
 		if (options.MaterialIssues)
 			context.Textures = TextureLookup.Build(game, files, e => GetSourcePath(manager, e),
 				TextureCoverageFor(options), name => ArchiveTextureCoverage(game, options, readArchives, name),
@@ -606,6 +608,15 @@ public static partial class Scanner
 					AddFolderProblem(problems, game, manager, entry, 1, ProblemType.JunkFile, Severity.Low,
 						"This is a junk folder not used by the game or mod managers.",
 						SolutionType.DeleteOrIgnoreFolder, archived ? dirs[0] : null);
+
+				return;
+			}
+
+			// Only tables directly in Data\Strings are loaded. Other files in the folder aren't checked.
+			if (root == "strings")
+			{
+				if (options.StringIssues && dirs.Length == 1 && StringTableName.TryGetKind(Path.GetExtension(fileName), out var tableKind))
+					CheckStringTable(c, entry, fileName, tableKind, inner);
 
 				return;
 			}
@@ -880,6 +891,39 @@ public static partial class Scanner
 			onProgress?.Invoke((double)index / files.Count);
 			ScanFile(c, entry, file.Path.Replace('/', '\\'), names.Contains, reportedFolders, file);
 		}
+	}
+
+	/// <summary>Reports corrupt or mismatched string tables (.STRINGS, .DLSTRINGS, .ILSTRINGS), loose or in a BA2.</summary>
+	private static void CheckStringTable(ScanContext c, Entry entry, string fileName, StringTableKind kind,
+		Ba2Entry? inner)
+	{
+		var path = GetSourcePath(c.Manager, entry);
+		byte[] data;
+		try
+		{
+			var length = inner?.UnpackedSize ?? new FileInfo(path).Length;
+			if (length > StringTableChecker.MaxSize) return;
+
+			data = inner == null ? File.ReadAllBytes(path) : Ba2Reader.ReadStart(path, inner, (int)length);
+			if (data.Length != length)
+			{
+				AddFileProblem(c.Problems, c.Game, c.Manager, entry, ProblemType.InvalidStringTable, Severity.Medium,
+					"This strings file [bad]could not be unpacked[/bad] from its archive; the archive's data for it is damaged.",
+					null, "[accent]Report it[/accent] to the mod author. The archive may be corrupted.", inner);
+				return;
+			}
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+		{
+			Log.Warning($"Scanner: unable to read strings file {fileName}: {e.Message}");
+			return;
+		}
+
+		StringTableName? name = StringTableName.TryParse(fileName, out var parsed) ? parsed : null;
+		var vanilla = VanillaStringTables.For(c.Game.Profile.Definition.Id);
+		foreach (var issue in StringTableChecker.Check(name, kind, data, vanilla, c.Game.Language))
+			AddFileProblem(c.Problems, c.Game, c.Manager, entry, issue.Type, issue.Severity, issue.Summary, null,
+				issue.Solution, inner, itemList: issue.Items == null ? null : [.. issue.Items]);
 	}
 
 	/// <summary>Reports problems with a material and the textures it uses.</summary>
@@ -1195,7 +1239,7 @@ public static partial class Scanner
 	private static void AddFileProblem(
 		List<ProblemInfo> problems, Game game, IModManager manager, Entry entry,
 		ProblemType type, Severity severity, string summary, SolutionType? solutionType, string? solution = null,
-		Ba2Entry? inner = null, string? url = null)
+		Ba2Entry? inner = null, string? url = null, Collection<string>? itemList = null)
 	{
 		var path = GetSourcePath(manager, entry);
 		var mod = GetMod(manager, entry);
@@ -1203,7 +1247,7 @@ public static partial class Scanner
 		problems.Add(new ProblemInfo(
 			type, severity, summary, path, basePath, mod,
 			solution ?? (solutionType is { } t ? SolutionText(t) : null),
-			solutionType ?? SolutionType.None, url)
+			solutionType ?? SolutionType.None, url, itemList)
 		{
 			Title = inner?.Path, ListTitle = inner == null ? null : Path.GetFileName(inner.Path),
 		});

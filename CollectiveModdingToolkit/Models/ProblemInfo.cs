@@ -100,6 +100,11 @@ public enum ProblemType
 	BadModFile,
 	ModuleMissingMaster,
 	ModuleInvalidWorkshopObject,
+	InvalidStringTable,
+	StringTableSize,
+	StringTableEntries,
+	StringTableEncoding,
+	StringTableMismatch,
 }
 
 /// <summary>What kind of fix a problem suggests. The text itself is in <see cref="ProblemInfo.Solution" />.</summary>
@@ -230,6 +235,8 @@ public class ProblemInfo : ObservableObject
 	public string ItemListLabel => Type switch
 	{
 		ProblemType.ModuleInvalidWorkshopObject => "Object List",
+		ProblemType.StringTableEntries or ProblemType.StringTableEncoding or ProblemType.StringTableMismatch =>
+			"String List",
 		_ => "File List",
 	};
 
@@ -237,6 +244,8 @@ public class ProblemInfo : ObservableObject
 	public string ItemListTitle => Type switch
 	{
 		ProblemType.ModuleInvalidWorkshopObject => "Workshop Objects",
+		ProblemType.StringTableEntries or ProblemType.StringTableEncoding or ProblemType.StringTableMismatch =>
+			"Strings",
 		_ => "Files",
 	};
 
@@ -391,6 +400,11 @@ public class ProblemInfo : ObservableObject
 			ProblemType.BadModFile => "Known Broken File",
 			ProblemType.ModuleMissingMaster => "Missing Master",
 			ProblemType.ModuleInvalidWorkshopObject => "Invalid Workshop Object",
+			ProblemType.InvalidStringTable => "Invalid Strings File",
+			ProblemType.StringTableSize => "Strings Size Mismatch",
+			ProblemType.StringTableEntries => "Invalid String Entries",
+			ProblemType.StringTableEncoding => "Wrong String Encoding",
+			ProblemType.StringTableMismatch => "Strings Differ From Game",
 			_ => "Problem",
 		};
 	}
