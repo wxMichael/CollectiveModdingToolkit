@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CollectiveModdingToolkit.Te
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CollectiveModdingToolkit.Materials", "CollectiveModdingToolkit.Materials\CollectiveModdingToolkit.Materials.csproj", "{C1BB376B-65A4-4B83-BBBB-F7F9C293579C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StringsTool", "tools\StringsTool\StringsTool.csproj", "{64040B75-80A9-4657-8B2C-BD0D75F8ED66}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -85,12 +87,25 @@ Global
 		{C1BB376B-65A4-4B83-BBBB-F7F9C293579C}.Release|x64.Build.0 = Release|Any CPU
 		{C1BB376B-65A4-4B83-BBBB-F7F9C293579C}.Release|x86.ActiveCfg = Release|Any CPU
 		{C1BB376B-65A4-4B83-BBBB-F7F9C293579C}.Release|x86.Build.0 = Release|Any CPU
+		{64040B75-80A9-4657-8B2C-BD0D75F8ED66}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{64040B75-80A9-4657-8B2C-BD0D75F8ED66}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{64040B75-80A9-4657-8B2C-BD0D75F8ED66}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{64040B75-80A9-4657-8B2C-BD0D75F8ED66}.Debug|x64.Build.0 = Debug|Any CPU
+		{64040B75-80A9-4657-8B2C-BD0D75F8ED66}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{64040B75-80A9-4657-8B2C-BD0D75F8ED66}.Debug|x86.Build.0 = Debug|Any CPU
+		{64040B75-80A9-4657-8B2C-BD0D75F8ED66}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{64040B75-80A9-4657-8B2C-BD0D75F8ED66}.Release|Any CPU.Build.0 = Release|Any CPU
+		{64040B75-80A9-4657-8B2C-BD0D75F8ED66}.Release|x64.ActiveCfg = Release|Any CPU
+		{64040B75-80A9-4657-8B2C-BD0D75F8ED66}.Release|x64.Build.0 = Release|Any CPU
+		{64040B75-80A9-4657-8B2C-BD0D75F8ED66}.Release|x86.ActiveCfg = Release|Any CPU
+		{64040B75-80A9-4657-8B2C-BD0D75F8ED66}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{E7061BA8-3530-4B9F-A989-04846400EB4B} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
+		{64040B75-80A9-4657-8B2C-BD0D75F8ED66} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {06802A61-B5A5-4388-ABD4-55D3B9C0E822}

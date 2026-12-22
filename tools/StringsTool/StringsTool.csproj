@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net11.0</TargetFramework>
+		<LangVersion>preview</LangVersion>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>disable</ImplicitUsings>
+		<RootNamespace>StringsTool</RootNamespace>
+		<AssemblyName>StringsTool</AssemblyName>
+	</PropertyGroup>
+
+	<!-- The same parser and BA2 reader the app uses, so the tool can't disagree with the Scanner. -->
+	<ItemGroup>
+		<Compile Include="..\..\CollectiveModdingToolkit\Models\FileTypes\StringTable.cs" Link="Shared\StringTable.cs" />
+		<Compile Include="..\..\CollectiveModdingToolkit\Models\FileTypes\StringTableManifest.cs" Link="Shared\StringTableManifest.cs" />
+		<Compile Include="..\..\CollectiveModdingToolkit\Models\FileTypes\Ba2Reader.cs" Link="Shared\Ba2Reader.cs" />
+		<Compile Include="..\..\CollectiveModdingToolkit\Models\Magic.cs" Link="Shared\Magic.cs" />
+	</ItemGroup>
+</Project>
