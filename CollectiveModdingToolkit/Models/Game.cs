@@ -97,6 +97,7 @@ public partial class Game : ObservableObject
 			GetDllLists();
 			Log.Debug("Game: reading DLL info");
 			GetDllInfo();
+			ArchiveLimitMod = FindArchiveLimitMod();
 		}
 
 		Dlls = [.. DllsWinning.Values.OrderBy(static x => x.Name, StringComparer.OrdinalIgnoreCase)];
@@ -214,9 +215,15 @@ public partial class Game : ObservableObject
 	///     BA2 limits. 1.11.240 raised them; every earlier version (including older Anniversary releases, which are
 	///     "Obsolete") keeps the original limits.
 	/// </summary>
-	public int MaxArchivesGeneral => IsAE ? 1024 : 256;
+	public int MaxArchivesGeneral => ArchiveLimitMod != null ? ModdedMaxArchives : IsAE ? 1024 : 256;
 
-	public int MaxArchivesTexture => IsAE ? 1023 : 255;
+	public int MaxArchivesTexture => ArchiveLimitMod != null ? ModdedMaxArchives : IsAE ? 1023 : 255;
+
+	/// <summary>Limit for each archive type when a mod raises it.</summary>
+	public const int ModdedMaxArchives = 65535;
+
+	/// <summary>Name of the enabled mod that raises the archive limits, or null if none does.</summary>
+	public string? ArchiveLimitMod { get; private set; }
 	public int TotalArchivesMax => MaxArchivesGeneral + MaxArchivesTexture;
 
 	/// <summary>Light and Medium modules each reserve one Full load order slot.</summary>
@@ -463,6 +470,24 @@ public partial class Game : ObservableObject
 			DLL dll = new(fileName, filePath, Manager.Resolve(filePath));
 			DllsWinning.TryAdd(fileName, dll);
 			// TODO: Check if already present and add to DllsLosing
+		}
+	}
+
+	/// <summary>
+	///     Addictol and Daytripper raise Fallout 4's archive limits. Both enable their option by default.
+	/// </summary>
+	private string? FindArchiveLimitMod()
+	{
+		if (DllsWinning.ContainsKey("Addictol.dll") && PatchEnabled("Addictol.toml", "bArchiveLimits")) return "Addictol";
+		if (DllsWinning.ContainsKey("Daytripper4.dll") && PatchEnabled("Daytripper4.toml", "ExtendedArchiveLimit"))
+			return "Daytripper 4";
+		return null;
+
+		bool PatchEnabled(string fileName, string key)
+		{
+			var path = Path.Combine(F4SEPath, fileName);
+			path = Manager.Resolve(path)?.SourcePath ?? path;
+			return ISettingsFile.Open(path)?.GetBool("Patches", key) ?? true;
 		}
 	}
 
