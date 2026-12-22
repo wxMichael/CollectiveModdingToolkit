@@ -117,15 +117,23 @@ internal static class StringTableChecker
 	/// <param name="data">The file's bytes.</param>
 	/// <param name="vanilla">The game's tables, to compare with if this replaces one.</param>
 	/// <param name="gameLanguage">The language the game runs in (sLanguage), which decides how much a mismatch matters.</param>
+	/// <param name="copyOfEnglish">Whether this is byte-for-byte the mod's English table of the same name.</param>
 	public static List<StringTableIssue> Check(StringTableName? name, StringTableKind kind, byte[] data,
-		VanillaStringTables? vanilla, string gameLanguage)
+		VanillaStringTables? vanilla, string gameLanguage, bool copyOfEnglish = false)
 	{
 		var table = StringTable.Parse(data, kind);
 		List<StringTableIssue> issues = [];
 
 		foreach (var problem in table.Problems) issues.Add(FromProblem(problem));
 
-		CheckEncoding(table, name, vanilla, issues);
+		// An English table under another language's name is a placeholder, not text in the wrong encoding.
+		if (copyOfEnglish && name is { IsKnownLanguage: true } copy &&
+		    !copy.Language.Equals("en", StringComparison.OrdinalIgnoreCase))
+			issues.Add(new StringTableIssue(ProblemType.StringTableCopy, Severity.NoImpact,
+				$"This {copy.Language.ToUpperInvariant()} strings file is [warning]an exact copy of the mod's English file[/warning], so the text is not translated.",
+				$"Get a [accent]translation[/accent] if you want this text in {copy.Language.ToUpperInvariant()}."));
+		else
+			CheckEncoding(table, name, vanilla, issues);
 
 		if (name is { } n && vanilla?.Find(n.Key) is { } expected && table.HasDirectory)
 			CheckAgainstGame(table, n, expected, vanilla, gameLanguage, issues);

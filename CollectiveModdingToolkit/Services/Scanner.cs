@@ -921,9 +921,29 @@ public static partial class Scanner
 
 		StringTableName? name = StringTableName.TryParse(fileName, out var parsed) ? parsed : null;
 		var vanilla = VanillaStringTables.For(c.Game.Profile.Definition.Id);
-		foreach (var issue in StringTableChecker.Check(name, kind, data, vanilla, c.Game.Language))
+		var copyOfEnglish = inner == null && name is { } table && IsCopyOfEnglish(c, entry, table, data);
+		foreach (var issue in StringTableChecker.Check(name, kind, data, vanilla, c.Game.Language, copyOfEnglish))
 			AddFileProblem(c.Problems, c.Game, c.Manager, entry, issue.Type, issue.Severity, issue.Summary, null,
 				issue.Solution, inner, itemList: issue.Items == null ? null : [.. issue.Items]);
+	}
+
+	/// <summary>Whether a loose table is byte-for-byte the English table of the same plugin and type.</summary>
+	private static bool IsCopyOfEnglish(ScanContext c, Entry entry, StringTableName table, byte[] data)
+	{
+		if (table.Language.Equals("en", StringComparison.OrdinalIgnoreCase)) return false;
+
+		var english = Path.Combine(Path.GetDirectoryName(entry.Relative) ?? "",
+			$"{table.Plugin}_en.{StringTableName.Extension(table.Kind)}");
+		if (!c.Files.TryGetValue(english, out var other) || other.Length != data.Length) return false;
+
+		try
+		{
+			return File.ReadAllBytes(GetSourcePath(c.Manager, other)).AsSpan().SequenceEqual(data);
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			return false;
+		}
 	}
 
 	/// <summary>Reports problems with a material and the textures it uses.</summary>

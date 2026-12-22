@@ -241,6 +241,16 @@ public class StringTableTests
 	}
 
 	[Fact]
+	public void EnglishCopyInNonWesternFileIsNotAnEncodingError()
+	{
+		var file = Build(StringTableKind.Strings, (1, Windows1252.GetBytes("Touché")));
+		StringTableName.TryParse("Mod_ru.STRINGS", out var name);
+		var issue = Assert.Single(StringTableChecker.Check(name, StringTableKind.Strings, file, null, "ru", true));
+		Assert.Equal(ProblemType.StringTableCopy, issue.Type);
+		Assert.Equal(Severity.NoImpact, issue.Severity);
+	}
+
+	[Fact]
 	public void UnknownLanguageIsNotJudgedByEncoding() =>
 		Assert.Empty(Check(Build(StringTableKind.Strings, (1, Windows1252.GetBytes("é"))), "Mod_xx.STRINGS"));
 

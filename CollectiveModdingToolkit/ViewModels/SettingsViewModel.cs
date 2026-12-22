@@ -188,7 +188,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 	/// <summary>Kinds of problem reported on string tables.</summary>
 	public IReadOnlyList<ProblemToggle> StringProblems { get; } = Toggles(
 		ProblemType.InvalidStringTable, ProblemType.StringTableSize, ProblemType.StringTableEntries,
-		ProblemType.StringTableEncoding, ProblemType.StringTableMismatch);
+		ProblemType.StringTableEncoding, ProblemType.StringTableMismatch, ProblemType.StringTableCopy);
 
 	/// <summary>Kinds of problem about archives, which no other scan option covers.</summary>
 	public IReadOnlyList<ProblemToggle> ArchiveProblems { get; } = Toggles(
