@@ -216,6 +216,8 @@ internal sealed class PluginStructure
 	/// <param name="topLabel">The record type of the top-level group this is inside.</param>
 	private void ReadGroup(ReadOnlyMemorySlice<byte> content, int type, string topLabel)
 	{
+		HashSet<(int Type, uint Label)> siblings = [];
+
 		while (content.Length > 0)
 		{
 			_token.ThrowIfCancellationRequested();
@@ -247,6 +249,7 @@ internal sealed class PluginStructure
 				else
 				{
 					CheckParent(group.GroupType, label);
+					if (!siblings.Add((group.GroupType, label))) CheckRepeat(group.GroupType, label);
 					ReadGroup(group.Content, group.GroupType, topLabel);
 				}
 			}
@@ -310,6 +313,24 @@ internal sealed class PluginStructure
 
 		if (!_childGroups.Add((type, formId)))
 			_report.Add($"{parent} {formId:X8} has more than one child group");
+	}
+
+	/// <summary>
+	///     Reports a block, or a cell's persistent or temporary group, appearing twice in the same group. xEdit merges
+	///     them as it loads. It leaves interior blocks as they are, and <see cref="CheckParent" /> covers the groups
+	///     belonging to a record.
+	/// </summary>
+	private void CheckRepeat(int type, uint label)
+	{
+		var message = type switch
+		{
+			ExteriorBlock => "A worldspace has the same exterior block twice",
+			ExteriorSubBlock => "A worldspace has the same exterior sub-block twice",
+			CellPersistent => $"CELL {label:X8} has more than one persistent group",
+			CellTemporary => $"CELL {label:X8} has more than one temporary group",
+			_ => null,
+		};
+		if (message != null) _report.Add(message);
 	}
 
 	/// <param name="groupType">The type of the group directly holding the record.</param>

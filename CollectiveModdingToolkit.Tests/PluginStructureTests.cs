@@ -161,6 +161,34 @@ public class PluginStructureTests
 			Group("KYWD", Record("KYWD", [.. "EDID CNAM TNAM".Split(' ').Select(Subrecord)]))).Errors);
 	}
 
+	[Theory]
+	[InlineData(4, 1)]
+	[InlineData(5, 1)]
+	[InlineData(8, 1)]
+	[InlineData(9, 1)]
+	[InlineData(2, 0)] // xEdit leaves repeated interior blocks alone
+	public void RepeatedGroupsAreReported(int type, int errors)
+	{
+		var parent = type switch
+		{
+			4 => 1,
+			5 => 4,
+			2 => 0,
+			_ => 6,
+		};
+
+		var report = parent switch
+		{
+			0 => Check(Group("CELL", Group(type), Group(type))),
+			1 => Check(Group("WRLD", Group(1, Group(type), Group(type)))),
+			4 => Check(Group("WRLD", Group(1, Group(4, Group(type), Group(type))))),
+			_ => Check(Group("CELL", Group(2, Group(3, Group(6, Group(type), Group(type)))))),
+		};
+
+		// The made-up parent groups have no record of their own, which is reported separately.
+		Assert.Equal(errors, report.Errors.Count(static e => !e.Contains("no record overriding")));
+	}
+
 	[Fact]
 	public void DamagedSizesAreReported()
 	{
