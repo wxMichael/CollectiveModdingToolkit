@@ -30,6 +30,8 @@ namespace CollectiveModdingToolkit.Views;
 /// <summary>A scrollable list of lines, for problems that are about many files at once.</summary>
 public partial class ListWindow : Window
 {
+	private const double WideWidth = 900;
+
 	// ReSharper disable once MemberCanBePrivate.Global
 	public ListWindow()
 	{
@@ -58,7 +60,7 @@ public partial class ListWindow : Window
 		};
 	}
 
-	public static void Open(Window? owner, string title, IReadOnlyList<string> lines, string? info)
+	public static void Open(Window? owner, string title, IReadOnlyList<string> lines, string? info, bool wide = false)
 	{
 		ListWindow window = new()
 		{
@@ -66,6 +68,7 @@ public partial class ListWindow : Window
 			InfoText = { Text = info, IsVisible = info is { Length: > 0 } },
 			ItemList = { ItemsSource = lines },
 		};
+		if (wide) window.Width = WideWidth;
 		if (owner != null)
 			window.ShowDialog(owner);
 		else

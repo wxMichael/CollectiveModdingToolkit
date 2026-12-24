@@ -350,7 +350,8 @@ public partial class TabScannerViewModel : ViewModelBase
 			ProblemType.RaceSubgraphs => Scanner.InfoRaceSubgraphs,
 			_ => null,
 		};
-		_dialogs.ShowListWindow(issue.ItemListTitle, items, info);
+		var wide = issue.Type == ProblemType.ModuleInvalidStructure;
+		_dialogs.ShowListWindow(issue.ItemListTitle, items, info, wide);
 	}
 
 	[RelayCommand]
