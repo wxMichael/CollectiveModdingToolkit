@@ -18,7 +18,6 @@
  *
  */
 
-using System;
 using System.Collections.Generic;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Binary.Headers;
@@ -52,6 +51,12 @@ internal abstract class StructureRules
 
 	/// <summary>The record header flag marking a partial form.</summary>
 	public abstract int PartialFormFlag { get; }
+
+	/// <summary>The header flag marking a light plugin, or 0 if the game has none.</summary>
+	public abstract int LightFlag { get; }
+
+	/// <summary>The header flag marking a medium plugin, or 0 if the game has none.</summary>
+	public abstract int MediumFlag { get; }
 
 	/// <summary>Required members xEdit doesn't ask for because of where the record is.</summary>
 	/// <param name="groupType">The type of the group directly holding the record.</param>

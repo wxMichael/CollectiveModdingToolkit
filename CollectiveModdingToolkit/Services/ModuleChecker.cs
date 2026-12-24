@@ -242,6 +242,23 @@ public static class ModuleChecker
 				$"This module's groups and records are [bad]damaged or out of place[/bad] in [warning]{report.ErrorCount}[/warning] places.",
 				ResaveSolution, Truncated(report.Errors, report.ErrorCount)));
 
+		// The stored form ID is shown, as these can't be turned into a load order one.
+		static string Stored(RecordProblem problem)
+		{
+			var editorId = problem.EditorId == null ? string.Empty : $"{problem.EditorId} ";
+			return $"{editorId}[{problem.Signature}:{problem.FormId:X8}]: {problem.Message}";
+		}
+
+		if (report.OutOfRangeCount > 0)
+			issues.Add(new ModuleIssue(ProblemType.ModuleInvalidStructure, Error,
+				$"This module is [warning]{report.Size}[/warning], but has [warning]{report.OutOfRangeCount}[/warning] records numbered above [warning]{report.MaxObjectId:X}[/warning], which [bad]will not work correctly[/bad].",
+				ReportSolution, Truncated(report.OutOfRange.Select(Stored), report.OutOfRangeCount)));
+
+		if (report.BadMasterIndexCount > 0)
+			issues.Add(new ModuleIssue(ProblemType.ModuleInvalidStructure, Warning,
+				$"This module has [warning]{report.BadMasterIndexCount}[/warning] records with a form ID [warning]pointing past its list of masters[/warning].",
+				ResaveSolution, Truncated(report.BadMasterIndex.Select(Stored), report.BadMasterIndexCount)));
+
 		if (report.RecordCount == 0) return;
 
 		var records = report.Records.Select(problem =>

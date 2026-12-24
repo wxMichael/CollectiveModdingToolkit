@@ -20,6 +20,7 @@
 
 using System;
 using System.Buffers.Binary;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -89,7 +90,8 @@ public class PluginStructureTests
 	}
 
 	[Theory]
-	[InlineData("KYWD", "EDID CNAM CNAM TNAM", "unexpected (or out of order) subrecord CNAM, TNAM; missing required TNAM")]
+	[InlineData("KYWD", "EDID CNAM CNAM TNAM",
+		"unexpected (or out of order) subrecord CNAM, TNAM; missing required TNAM")]
 	[InlineData("KYWD", "EDID KWDA CNAM TNAM VMAD", "unexpected (or out of order) subrecord KWDA, VMAD")]
 	[InlineData("KYWD", "EDID TNAM CNAM", "unexpected (or out of order) subrecord CNAM; missing required CNAM")]
 	[InlineData("KYWD", "EDID", "missing required CNAM, TNAM")]
@@ -189,6 +191,42 @@ public class PluginStructureTests
 		Assert.Equal(errors, report.Errors.Count(static e => !e.Contains("no record overriding")));
 	}
 
+	/// <summary>Checks a plugin with one master, holding one keyword.</summary>
+	private static StructureReport CheckFormId(uint formId, int flags, bool lightExtension = false)
+	{
+		var header = Header("HEDR CNAM MAST INTV INCC");
+		BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(8), flags);
+		var record = Record("KYWD", [.. "EDID CNAM TNAM".Split(' ').Select(Subrecord)]);
+		BinaryPrimitives.WriteUInt32LittleEndian(record.AsSpan(12), formId);
+
+		using var stream = new MemoryStream([.. header, .. Group("KYWD", record)]);
+		return PluginStructure.Check(stream, Fallout4StructureRules.Instance, default, lightExtension);
+	}
+
+	[Theory]
+	[InlineData(0x01000FFFu, 0x200, false, 0)]
+	[InlineData(0x01001000u, 0x200, false, 1)]
+	[InlineData(0x01001000u, 0, true, 1)]
+	[InlineData(0x0100FFFFu, 0x400, false, 0)]
+	[InlineData(0x01010000u, 0x400, false, 1)]
+	[InlineData(0x01010000u, 0, false, 0)]
+	// An override is numbered by its master
+	[InlineData(0x00010000u, 0x200, false, 0)]
+	public void SmallPluginsHaveAHighestNumber(uint formId, int flags, bool lightExtension, int expected)
+	{
+		var report = CheckFormId(formId, flags, lightExtension);
+
+		Assert.Equal(expected, report.OutOfRangeCount);
+		Assert.Equal(0, report.BadMasterIndexCount);
+	}
+
+	[Theory]
+	[InlineData(0x00000800u, 0)]
+	[InlineData(0x01000800u, 0)]
+	[InlineData(0x02000800u, 1)]
+	public void MasterIndexesPastTheMasterListAreReported(uint formId, int expected) =>
+		Assert.Equal(expected, CheckFormId(formId, 0).BadMasterIndexCount);
+
 	[Fact]
 	public void DamagedSizesAreReported()
 	{
@@ -218,7 +256,10 @@ public class PluginStructureTests
 		{
 			var report = PluginStructure.Check(path, Fallout4StructureRules.Instance);
 
-			Assert.DoesNotContain(report.Records, static r => r.Message.StartsWith("unexpected", StringComparison.Ordinal));
+			Assert.Empty(report.OutOfRange);
+			Assert.Empty(report.BadMasterIndex);
+			Assert.DoesNotContain(report.Records,
+				static r => r.Message.StartsWith("unexpected", StringComparison.Ordinal));
 			Assert.All(report.Errors, static e => Assert.Matches("^(Duplicated|Empty) top-level group", e));
 		}
 	}

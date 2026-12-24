@@ -29,6 +29,7 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using CollectiveModdingToolkit.Models;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Binary.Headers;
 using Mutagen.Bethesda.Plugins.Meta;
@@ -41,8 +42,6 @@ namespace CollectiveModdingToolkit.Services.Structure.Fallout4;
 /// </summary>
 internal sealed class Fallout4StructureRules : StructureRules
 {
-	public static Fallout4StructureRules Instance { get; } = new();
-
 	private static readonly Lazy<IReadOnlyDictionary<RecordType, RecordSchema>> Schemas =
 		new(static () => RecordSchemas.Load("fallout4-records.json"));
 
@@ -51,6 +50,8 @@ internal sealed class Fallout4StructureRules : StructureRules
 	private Fallout4StructureRules()
 	{
 	}
+
+	public static Fallout4StructureRules Instance { get; } = new();
 
 	public override GameConstants Meta => GameConstants.Fallout4;
 
@@ -77,6 +78,11 @@ internal sealed class Fallout4StructureRules : StructureRules
 		new HashSet<string> { "CELL", "DIAL", "LCTN", "QUST", "WRLD" };
 
 	public override int PartialFormFlag => 0x4000;
+
+	public override int LightFlag => Magic.Light;
+
+	// Medium plugins need the Medium Masters F4SE plugin.
+	public override int MediumFlag => Magic.Medium;
 
 	// xEdit asks for a lighting template on interior cells only, going by where the cell is rather than its flags.
 	// Groups of type 1 (world children) and 5 (exterior sub-block) are inside a worldspace.

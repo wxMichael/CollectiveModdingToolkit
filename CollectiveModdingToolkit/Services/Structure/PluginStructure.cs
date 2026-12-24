@@ -36,7 +36,6 @@ using System.Threading;
 using Mutagen.Bethesda;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Binary.Headers;
-using Mutagen.Bethesda.Plugins.Meta;
 using Noggog;
 
 namespace CollectiveModdingToolkit.Services.Structure;
@@ -59,8 +58,22 @@ internal sealed class StructureReport
 	/// <summary>Records with unexpected, misordered or missing subrecords.</summary>
 	public List<RecordProblem> Records { get; } = [];
 
+	/// <summary>"Light" or "Medium" if the plugin is one, which limits how high it can number its records.</summary>
+	public string? Size { get; set; }
+
+	/// <summary>The highest number a plugin of this <see cref="Size" /> can give a record of its own.</summary>
+	public uint MaxObjectId { get; set; } = 0xFFFFFF;
+
+	/// <summary>The plugin's own records numbered above <see cref="MaxObjectId" />.</summary>
+	public List<RecordProblem> OutOfRange { get; } = [];
+
+	/// <summary>Records whose master index is past the plugin's own. xEdit calls these HITMEs.</summary>
+	public List<RecordProblem> BadMasterIndex { get; } = [];
+
 	public int ErrorCount { get; private set; }
 	public int RecordCount { get; private set; }
+	public int OutOfRangeCount { get; private set; }
+	public int BadMasterIndexCount { get; private set; }
 
 	public void Add(string error)
 	{
@@ -70,6 +83,16 @@ internal sealed class StructureReport
 	public void Add(RecordProblem problem)
 	{
 		if (RecordCount++ < Limit) Records.Add(problem);
+	}
+
+	public void AddOutOfRange(RecordProblem problem)
+	{
+		if (OutOfRangeCount++ < Limit) OutOfRange.Add(problem);
+	}
+
+	public void AddBadMasterIndex(RecordProblem problem)
+	{
+		if (BadMasterIndexCount++ < Limit) BadMasterIndex.Add(problem);
 	}
 }
 
@@ -93,16 +116,18 @@ internal sealed class PluginStructure
 	private const int CellPersistent = 8;
 	private const int CellTemporary = 9;
 	private const int QuestChildren = 10;
+	private readonly HashSet<(int Type, uint Label)> _childGroups = [];
+	private readonly bool _lightExtension;
+	private readonly HashSet<uint> _parents = [];
 
 	private readonly StructureReport _report = new();
-	private readonly HashSet<uint> _parents = [];
-	private readonly HashSet<(int Type, uint Label)> _childGroups = [];
 	private readonly StructureRules _rules;
 	private readonly CancellationToken _token;
 
-	private PluginStructure(StructureRules rules, CancellationToken token)
+	private PluginStructure(StructureRules rules, bool lightExtension, CancellationToken token)
 	{
 		_rules = rules;
+		_lightExtension = lightExtension;
 		_token = token;
 	}
 
@@ -110,13 +135,15 @@ internal sealed class PluginStructure
 		CancellationToken token = default)
 	{
 		using var stream = File.OpenRead(path);
-		return Check(stream, rules, token);
+		var lightExtension = Path.GetExtension(path).Equals(".esl", StringComparison.OrdinalIgnoreCase);
+		return Check(stream, rules, token, lightExtension);
 	}
 
+	/// <param name="lightExtension">The file is an .esl, which makes it light whatever its flags say.</param>
 	public static StructureReport Check(Stream stream, StructureRules rules,
-		CancellationToken token = default)
+		CancellationToken token = default, bool lightExtension = false)
 	{
-		var check = new PluginStructure(rules, token);
+		var check = new PluginStructure(rules, lightExtension, token);
 		check.Read(stream);
 		return check._report;
 	}
@@ -168,6 +195,7 @@ internal sealed class PluginStructure
 				}
 
 				ReadMasters(slice);
+				ReadSize(_rules.Meta.MajorRecord(slice).MajorRecordFlags);
 				CheckRecord(_rules.Meta.MajorRecord(slice), Top);
 				continue;
 			}
@@ -213,6 +241,29 @@ internal sealed class PluginStructure
 		}
 	}
 
+	private void ReadSize(int flags)
+	{
+		if (_rules.LightFlag != 0 && (_lightExtension || (flags & _rules.LightFlag) != 0))
+			(_report.Size, _report.MaxObjectId) = ("Light", 0xFFF);
+		else if ((flags & _rules.MediumFlag) != 0)
+			(_report.Size, _report.MaxObjectId) = ("Medium", 0xFFFF);
+	}
+
+	/// <summary>Checks what a record's form ID says about it.</summary>
+	private void CheckFormId(uint formId, string signature, string? editorId)
+	{
+		var index = formId >> 24;
+		var objectId = formId & 0xFFFFFF;
+
+		// An index past the masters still means the plugin's own record.
+		if (index >= _report.Masters.Count && objectId > _report.MaxObjectId)
+			_report.AddOutOfRange(new RecordProblem(formId, signature, editorId,
+				$"numbered above {_report.MaxObjectId:X}"));
+		else if (index > _report.Masters.Count)
+			_report.AddBadMasterIndex(new RecordProblem(formId, signature, editorId,
+				$"master index {index:X2}, should be {_report.Masters.Count:X2}"));
+	}
+
 	/// <param name="topLabel">The record type of the top-level group this is inside.</param>
 	private void ReadGroup(ReadOnlyMemorySlice<byte> content, int type, string topLabel)
 	{
@@ -245,7 +296,9 @@ internal sealed class PluginStructure
 				var label = BinaryPrimitives.ReadUInt32LittleEndian(content.Span[8..]);
 
 				if (!CanContain(type, topLabel, group.GroupType))
+				{
 					_report.Add($"A group of type {group.GroupType} is misplaced in {topLabel}");
+				}
 				else
 				{
 					CheckParent(group.GroupType, label);
@@ -365,10 +418,13 @@ internal sealed class PluginStructure
 		var type = record.RecordType.Type;
 		string? message = null;
 
+		CheckFormId(record.FormID.Raw, type, editorId);
+
 		if (record.IsDeleted)
 		{
 			// A deleted reference keeps the record it places.
-			var contents = signatures.Where(s => s.Type != "NAME" || !_rules.References.Contains(type)).Distinct().ToList();
+			var contents = signatures.Where(s => s.Type != "NAME" || !_rules.References.Contains(type)).Distinct()
+				.ToList();
 			if (contents.Count > 0)
 				message = $"marked as deleted, but contains {string.Join(", ", contents.Select(Printable))}";
 		}
