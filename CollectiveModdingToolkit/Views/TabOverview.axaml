@@ -617,9 +617,10 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 							Fallout 4 supports only <Bold>v0.95</Bold> and <Bold>v1.00</Bold>.<LineBreak />
 							<LineBreak />
 							Files with <Bold Classes="Bad">v0.94</Bold> were likey made with
-							<Bold Classes="Bad">FalloutSnip</Bold> and should be replaced, recreated, or removed.
+							<Bold Classes="Bad">FalloutSnip</Bold> and should be replaced, recreated, or removed. Fixing these requires advanced technical knowledge and involves hex editing the file to correct its data and structure.
 							<LineBreak />
-							Use such mods <Bold Classes="Bad">AT YOUR OWN RISK</Bold> as they may result in unknown behavior or issues due to having an invalid structure or corruption.
+							Use such mods <Bold Classes="Bad">AT YOUR OWN RISK</Bold> as they have
+							<Bold Classes="Bad">undefined behavior and conflicts</Bold>.
 						</TextBlock>
 					</ToolTip.Tip>
 

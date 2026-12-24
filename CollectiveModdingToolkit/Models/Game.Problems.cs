@@ -516,7 +516,7 @@ public partial class Game
 			AddProblem(ProblemType.InvalidModule, Severity.Critical,
 				$"The module version ({version}) is not valid for Fallout 4. Fallout 4 uses 0.95 and 1.00.{forGames}",
 				module.RealPath, module.Mod,
-				"Open the module in the Creation Kit and save it, or replace it with a version made for Fallout 4. Files with 0.94 were likely made with FalloutSnip.");
+				"Files with invalid versions [warning]should be replaced, recreated, or removed[/warning]. Fixing these requires advanced technical knowledge and involves hex editing the file to correct its data and structure. Use such mods [bad]AT YOUR OWN RISK[/bad] as they have [bad]undefined behavior and conflicts[/bad].");
 		}
 	}
 }

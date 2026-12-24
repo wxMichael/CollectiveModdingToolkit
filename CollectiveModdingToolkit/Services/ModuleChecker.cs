@@ -181,7 +181,7 @@ public static class ModuleChecker
 
 	private const string ResaveSolution =
 		ReportSolution +
-		" [accent]Resaving the file[/accent] with [accent]Creation Kit[/accent] [i]might[/i] repair it.";
+		" [accent]Resaving the file[/accent] with [accent]Creation Kit[/accent] [i]might[/i] repair it, but [warning]the result must be compared to the original file[/warning]. A lack of errors after resaving could mean that records were removed entirely.";
 
 	private const string InvalidWorkshopObjectDetail =
 		"These objects have [bad]no script linking the WorkshopParent quest[/bad].";
