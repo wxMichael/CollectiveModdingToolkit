@@ -183,7 +183,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
 	/// <summary>Kinds of problem reported on a module.</summary>
 	public IReadOnlyList<ProblemToggle> ModuleProblems { get; } = Toggles(
-		ProblemType.InvalidModule, ProblemType.ModuleMissingMaster, ProblemType.ModuleInvalidWorkshopObject);
+		ProblemType.InvalidModule, ProblemType.ModuleMissingMaster, ProblemType.ModuleInvalidWorkshopObject,
+		ProblemType.ModuleInvalidStructure);
 
 	/// <summary>Kinds of problem reported on string tables.</summary>
 	public IReadOnlyList<ProblemToggle> StringProblems { get; } = Toggles(

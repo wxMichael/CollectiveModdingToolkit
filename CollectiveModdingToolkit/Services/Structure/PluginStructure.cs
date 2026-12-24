@@ -1,0 +1,362 @@
+/*
+ *
+ * Collective Modding Toolkit
+ * Copyright (C) 2024, 2025, 2026  wxMichael
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
+/*
+ * Parts of this file are ported from xEdit (https://github.com/TES5Edit/TES5Edit).
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+using System;
+using System.Buffers.Binary;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using Mutagen.Bethesda;
+using Mutagen.Bethesda.Plugins;
+using Mutagen.Bethesda.Plugins.Binary.Headers;
+using Mutagen.Bethesda.Plugins.Meta;
+using Noggog;
+
+namespace CollectiveModdingToolkit.Services.Structure;
+
+/// <summary>A record whose contents aren't what its type allows.</summary>
+/// <param name="FormId">The form ID as stored in the file, so relative to its masters.</param>
+internal readonly record struct RecordProblem(uint FormId, string Signature, string? EditorId, string Message);
+
+/// <summary>Everything wrong with a plugin's layout.</summary>
+internal sealed class StructureReport
+{
+	/// <summary>The most entries either list keeps. A badly broken file could otherwise produce millions.</summary>
+	public const int Limit = 200;
+
+	public List<string> Masters { get; } = [];
+
+	/// <summary>Damaged or misplaced groups and records.</summary>
+	public List<string> Errors { get; } = [];
+
+	/// <summary>Records with unexpected, misordered or missing subrecords.</summary>
+	public List<RecordProblem> Records { get; } = [];
+
+	public int ErrorCount { get; private set; }
+	public int RecordCount { get; private set; }
+
+	public void Add(string error)
+	{
+		if (ErrorCount++ < Limit) Errors.Add(error);
+	}
+
+	public void Add(RecordProblem problem)
+	{
+		if (RecordCount++ < Limit) Records.Add(problem);
+	}
+}
+
+/// <summary>
+///     Walks every group, record and subrecord of a plugin as they are laid out on disk, which the parsed mod no longer
+///     shows.
+/// </summary>
+internal sealed class PluginStructure
+{
+	private const int HeaderLength = 24;
+
+	// Group types
+	private const int Top = 0;
+	private const int WorldChildren = 1;
+	private const int InteriorBlock = 2;
+	private const int InteriorSubBlock = 3;
+	private const int ExteriorBlock = 4;
+	private const int ExteriorSubBlock = 5;
+	private const int CellChildren = 6;
+	private const int TopicChildren = 7;
+	private const int CellPersistent = 8;
+	private const int CellTemporary = 9;
+	private const int QuestChildren = 10;
+
+	private readonly StructureReport _report = new();
+	private readonly HashSet<uint> _parents = [];
+	private readonly HashSet<(int Type, uint Label)> _childGroups = [];
+	private readonly StructureRules _rules;
+	private readonly CancellationToken _token;
+
+	private PluginStructure(StructureRules rules, CancellationToken token)
+	{
+		_rules = rules;
+		_token = token;
+	}
+
+	public static StructureReport Check(string path, StructureRules rules,
+		CancellationToken token = default)
+	{
+		using var stream = File.OpenRead(path);
+		return Check(stream, rules, token);
+	}
+
+	public static StructureReport Check(Stream stream, StructureRules rules,
+		CancellationToken token = default)
+	{
+		var check = new PluginStructure(rules, token);
+		check.Read(stream);
+		return check._report;
+	}
+
+	/// <summary>A signature safe to show, as invalid files hold any bytes there.</summary>
+	public static string Printable(RecordType signature) =>
+		string.Concat(signature.Type.Select(static c => c is > ' ' and <= '~' ? c : '?'));
+
+	/// <summary>Reads one top-level group at a time, so the whole file is never in memory.</summary>
+	private void Read(Stream stream)
+	{
+		var header = new byte[HeaderLength];
+		HashSet<string> seenGroups = [];
+
+		for (var first = true; stream.Position < stream.Length; first = false)
+		{
+			_token.ThrowIfCancellationRequested();
+
+			var offset = stream.Position;
+			var remaining = stream.Length - offset;
+			if (remaining < HeaderLength)
+			{
+				_report.Add($"{remaining} stray bytes at the end of the file");
+				return;
+			}
+
+			stream.ReadExactly(header);
+			var isGroup = header.AsSpan(0, 4).SequenceEqual("GRUP"u8);
+			long length = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(4));
+			if (!isGroup) length += HeaderLength;
+
+			if (length < HeaderLength || length > remaining || length > Array.MaxLength)
+			{
+				_report.Add($"The {(isGroup ? "group" : "record")} at offset 0x{offset:X} has an impossible size");
+				return;
+			}
+
+			var data = new byte[length];
+			header.CopyTo(data, 0);
+			stream.ReadExactly(data.AsSpan(HeaderLength));
+			ReadOnlyMemorySlice<byte> slice = data;
+
+			if (first)
+			{
+				if (isGroup || !header.AsSpan(0, 4).SequenceEqual("TES4"u8))
+				{
+					_report.Add("The file doesn't start with a TES4 header");
+					return;
+				}
+
+				ReadMasters(slice);
+				CheckRecord(_rules.Meta.MajorRecord(slice), Top);
+				continue;
+			}
+
+			if (!isGroup)
+			{
+				_report.Add($"The record at offset 0x{offset:X} is outside of any group");
+				continue;
+			}
+
+			var group = _rules.Meta.Group(slice);
+			if (group.GroupType != Top)
+			{
+				_report.Add($"The group at offset 0x{offset:X} can't be at the top level (type {group.GroupType})");
+				continue;
+			}
+
+			var label = group.ContainedRecordType;
+			if (!_rules.TopGroups.Contains(label.Type))
+			{
+				_report.Add($"Unknown top-level group {Printable(label)}");
+				continue;
+			}
+
+			if (!seenGroups.Add(label.Type)) _report.Add($"Duplicated top-level group {label.Type}");
+			if (group.Content.Length == 0) _report.Add($"Empty top-level group {label.Type}");
+
+			ReadGroup(group.Content, Top, label.Type);
+		}
+	}
+
+	private void ReadMasters(ReadOnlyMemorySlice<byte> data)
+	{
+		try
+		{
+			foreach (var subrecord in _rules.Meta.MajorRecord(data).EnumerateSubrecords())
+				if (subrecord.RecordType.Type == "MAST")
+					_report.Masters.Add(Encoding.Latin1.GetString(subrecord.Content.Span).TrimEnd('\0'));
+		}
+		catch (ArgumentException)
+		{
+			_report.Add("The TES4 header is damaged");
+		}
+	}
+
+	/// <param name="topLabel">The record type of the top-level group this is inside.</param>
+	private void ReadGroup(ReadOnlyMemorySlice<byte> content, int type, string topLabel)
+	{
+		while (content.Length > 0)
+		{
+			_token.ThrowIfCancellationRequested();
+
+			// Without a size that fits there's no finding the next item, so the rest of this group is skipped.
+			if (content.Length < HeaderLength)
+			{
+				_report.Add($"{content.Length} stray bytes at the end of a group in {topLabel}");
+				return;
+			}
+
+			var isGroup = content.Span[..4].SequenceEqual("GRUP"u8);
+			long length = BinaryPrimitives.ReadUInt32LittleEndian(content.Span[4..]);
+			if (!isGroup) length += HeaderLength;
+
+			if (length < HeaderLength || length > content.Length)
+			{
+				_report.Add($"A {(isGroup ? "group" : "record")} in {topLabel} has an impossible size");
+				return;
+			}
+
+			if (isGroup)
+			{
+				var group = _rules.Meta.Group(content);
+				var label = BinaryPrimitives.ReadUInt32LittleEndian(content.Span[8..]);
+
+				if (!CanContain(type, topLabel, group.GroupType))
+					_report.Add($"A group of type {group.GroupType} is misplaced in {topLabel}");
+				else
+				{
+					CheckParent(group.GroupType, label);
+					ReadGroup(group.Content, group.GroupType, topLabel);
+				}
+			}
+			else
+			{
+				var record = _rules.Meta.MajorRecord(content);
+				var signature = record.RecordType.Type;
+				var formId = record.FormID.Raw;
+
+				if (!CanContain(type, topLabel, signature))
+					_report.Add($"A {Printable(record.RecordType)} record ({formId:X8}) is misplaced in {topLabel}");
+				else
+					CheckRecord(record, type);
+
+				if (signature is "WRLD" or "CELL" or "DIAL") _parents.Add(formId);
+			}
+
+			content = content.Slice((int)length);
+		}
+	}
+
+	private bool CanContain(int type, string topLabel, string record) => type switch
+	{
+		Top => record == topLabel,
+		WorldChildren or InteriorSubBlock or ExteriorSubBlock => record == "CELL",
+		TopicChildren => record == "INFO",
+		CellPersistent or CellTemporary => _rules.Placed.Contains(record),
+		QuestChildren => _rules.QuestChildren.Contains(record),
+		_ => false,
+	};
+
+	private static bool CanContain(int type, string topLabel, int child) => type switch
+	{
+		Top => (topLabel, child) is ("CELL", InteriorBlock) or ("WRLD", WorldChildren) or ("QUST", QuestChildren),
+		WorldChildren => child is ExteriorBlock or CellChildren,
+		InteriorBlock => child == InteriorSubBlock,
+		ExteriorBlock => child == ExteriorSubBlock,
+		InteriorSubBlock or ExteriorSubBlock => child == CellChildren,
+		CellChildren => child is CellPersistent or CellTemporary,
+		QuestChildren => child == TopicChildren,
+		_ => false,
+	};
+
+	/// <summary>
+	///     Reports what xEdit does about the groups holding children of a world, cell, or topic. Quest children may
+	///     stand alone, when a plugin adds dialogue to a master's quest without overriding it.
+	/// </summary>
+	private void CheckParent(int type, uint formId)
+	{
+		var parent = type switch
+		{
+			WorldChildren => "WRLD",
+			CellChildren => "CELL",
+			TopicChildren => "DIAL",
+			_ => null,
+		};
+		if (parent == null) return;
+
+		if (!_parents.Contains(formId))
+			_report.Add($"The file has children of {parent} {formId:X8}, but no record overriding it");
+
+		if (!_childGroups.Add((type, formId)))
+			_report.Add($"{parent} {formId:X8} has more than one child group");
+	}
+
+	/// <param name="groupType">The type of the group directly holding the record.</param>
+	private void CheckRecord(MajorRecordFrame record, int groupType)
+	{
+		List<RecordType> signatures = [];
+		Dictionary<int, int>? choices = null;
+		string? editorId = null;
+
+		try
+		{
+			var readable = record.IsCompressed ? record.Decompress(out _) : record;
+
+			foreach (var subrecord in readable.EnumerateSubrecords())
+			{
+				if (signatures.Count == 0 && subrecord.RecordType.Type == "EDID")
+					editorId = Encoding.Latin1.GetString(subrecord.Content.Span).TrimEnd('\0');
+
+				if (_rules.UnionChoice(record.RecordType, subrecord) is { } choice)
+					(choices ??= [])[signatures.Count] = choice;
+
+				signatures.Add(subrecord.RecordType);
+			}
+		}
+		catch (Exception e) when (e is not OperationCanceledException)
+		{
+			_report.Add(new RecordProblem(record.FormID.Raw, record.RecordType.Type, editorId,
+				record.IsCompressed ? "damaged compressed data" : "damaged subrecord data"));
+			return;
+		}
+
+		var type = record.RecordType.Type;
+		string? message = null;
+
+		if (record.IsDeleted)
+		{
+			// A deleted reference keeps the record it places.
+			var contents = signatures.Where(s => s.Type != "NAME" || !_rules.References.Contains(type)).Distinct().ToList();
+			if (contents.Count > 0)
+				message = $"marked as deleted, but contains {string.Join(", ", contents.Select(Printable))}";
+		}
+		else if (_rules.Records.TryGetValue(record.RecordType, out var schema))
+		{
+			var partial = (record.MajorRecordFlags & _rules.PartialFormFlag) != 0 && _rules.PartialForms.Contains(type);
+			message = schema.Check(signatures, choices, !partial, _rules.NotRequired(record.RecordType, groupType));
+		}
+
+		if (message != null) _report.Add(new RecordProblem(record.FormID.Raw, type, editorId, message));
+	}
+}

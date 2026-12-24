@@ -100,6 +100,7 @@ public enum ProblemType
 	BadModFile,
 	ModuleMissingMaster,
 	ModuleInvalidWorkshopObject,
+	ModuleInvalidStructure,
 	InvalidStringTable,
 	StringTableSize,
 	StringTableEntries,
@@ -236,6 +237,7 @@ public class ProblemInfo : ObservableObject
 	public string ItemListLabel => Type switch
 	{
 		ProblemType.ModuleInvalidWorkshopObject => "Object List",
+		ProblemType.ModuleInvalidStructure => "Record List",
 		ProblemType.StringTableEntries or ProblemType.StringTableEncoding or ProblemType.StringTableMismatch =>
 			"String List",
 		_ => "File List",
@@ -245,6 +247,7 @@ public class ProblemInfo : ObservableObject
 	public string ItemListTitle => Type switch
 	{
 		ProblemType.ModuleInvalidWorkshopObject => "Workshop Objects",
+		ProblemType.ModuleInvalidStructure => "Records",
 		ProblemType.StringTableEntries or ProblemType.StringTableEncoding or ProblemType.StringTableMismatch =>
 			"Strings",
 		_ => "Files",
@@ -401,6 +404,7 @@ public class ProblemInfo : ObservableObject
 			ProblemType.BadModFile => "Known Broken File",
 			ProblemType.ModuleMissingMaster => "Missing Master",
 			ProblemType.ModuleInvalidWorkshopObject => "Invalid Workshop Object",
+			ProblemType.ModuleInvalidStructure => "Invalid Record Structure",
 			ProblemType.InvalidStringTable => "Invalid Strings File",
 			ProblemType.StringTableSize => "Strings Size Mismatch",
 			ProblemType.StringTableEntries => "Invalid String Entries",

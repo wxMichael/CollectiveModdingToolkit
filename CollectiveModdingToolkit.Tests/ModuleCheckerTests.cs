@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using CollectiveModdingToolkit.Models;
 using CollectiveModdingToolkit.Models.FileTypes;
 using CollectiveModdingToolkit.Models.Games;
 using CollectiveModdingToolkit.Services;
@@ -56,7 +57,8 @@ public class ModuleCheckerTests
 		// EditorID of all objects is fixture_Control or fixture_N
 		const string fixture = "WorkshopObjectTest";
 
-		var issues = CheckFixture(fixture);
+		// The fixture's header lacks some members, which isn't relevant to this test.
+		var issues = CheckFixture(fixture).Where(static i => i.Type != ProblemType.ModuleInvalidStructure).ToList();
 		Assert.NotEmpty(issues);
 
 		var flagged = new List<string>();

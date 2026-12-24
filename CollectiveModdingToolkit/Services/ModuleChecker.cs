@@ -24,6 +24,8 @@ using System.Linq;
 using System.Threading;
 using CollectiveModdingToolkit.Models;
 using CollectiveModdingToolkit.Models.FileTypes;
+using CollectiveModdingToolkit.Services.Structure;
+using CollectiveModdingToolkit.Services.Structure.Fallout4;
 using Mutagen.Bethesda;
 using Mutagen.Bethesda.Fallout4;
 using Mutagen.Bethesda.Plugins;
@@ -213,6 +215,8 @@ public static class ModuleChecker
 	{
 		List<ModuleIssue> issues = [];
 
+		CheckStructure(issues, context, module);
+
 		if (context.LoadErrors.TryGetValue(module.Name, out var error))
 		{
 			issues.Add(new ModuleIssue(ProblemType.InvalidModule, Severity.Critical,
@@ -227,6 +231,40 @@ public static class ModuleChecker
 		CheckWorkshopObjects(issues, context, mod);
 
 		return issues;
+	}
+
+	private static void CheckStructure(List<ModuleIssue> issues, ModuleCheckContext context, Module module)
+	{
+		var report = PluginStructure.Check(module.RealPath, Fallout4StructureRules.Instance);
+
+		if (report.ErrorCount > 0)
+			issues.Add(new ModuleIssue(ProblemType.ModuleInvalidStructure, Error,
+				$"This module's groups and records are [bad]damaged or out of place[/bad] in [warning]{report.ErrorCount}[/warning] places.",
+				ResaveSolution, Truncated(report.Errors, report.ErrorCount)));
+
+		if (report.RecordCount == 0) return;
+
+		var records = report.Records.Select(problem =>
+		{
+			var index = (int)(problem.FormId >> 24);
+			var owner = index < report.Masters.Count ? report.Masters[index] : module.Name;
+			var id = ModKey.TryFromNameAndExtension(owner, out var modKey)
+				? context.GetLoadOrderFormId(new FormKey(modKey, problem.FormId & 0xFFFFFF))
+				: null;
+			var editorId = problem.EditorId == null ? string.Empty : $"{problem.EditorId} ";
+			return $"{editorId}[{problem.Signature}:{id ?? problem.FormId:X8}]: {problem.Message}";
+		});
+
+		issues.Add(new ModuleIssue(ProblemType.ModuleInvalidStructure, Warning,
+			$"This module has [warning]{report.RecordCount}[/warning] records with [warning]unexpected, misordered, or missing data[/warning].",
+			ResaveSolution, Truncated(records, report.RecordCount)));
+	}
+
+	private static List<string> Truncated(IEnumerable<string> items, int total)
+	{
+		List<string> list = [.. items];
+		if (total > list.Count) list.Add($"...and {total - list.Count} more");
+		return list;
 	}
 
 	private static void CheckMasters(List<ModuleIssue> issues, ModuleCheckContext context, Module module,
