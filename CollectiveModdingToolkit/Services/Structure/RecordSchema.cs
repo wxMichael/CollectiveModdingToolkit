@@ -39,20 +39,25 @@ namespace CollectiveModdingToolkit.Services.Structure;
 internal sealed class RecordSchema(SchemaNode[] members, bool unordered, IEnumerable<RecordType> skipped)
 {
 	private readonly HashSet<RecordType> _known = [.. members.SelectMany(static m => m.Signatures)];
+
+	// Records that can be partial forms always keep something, their EDID if nothing else.
+	private readonly bool _listsKept = members.Any(static m => m.IsKeptInPartialForm);
 	private readonly HashSet<RecordType> _skipped = [.. skipped];
 
 	/// <summary>
 	///     Describes what xEdit would report about a record's subrecords, or null if nothing. That's subrecords that are
-	///     missing members or unexpected/out of order.
+	///     unexpected/out of order or empty, and members that are missing, or that a partial form shouldn't have.
 	/// </summary>
 	/// <param name="signatures">The record's subrecords, in order.</param>
 	/// <param name="choices">Which member each decided union takes, by the position of the subrecord that says.</param>
-	/// <param name="checkRequired">False for a partial form, which holds little on purpose.</param>
+	/// <param name="empty">The positions of the subrecords holding no data.</param>
+	/// <param name="partialForm">A partial form holds little on purpose, so nothing is required of it.</param>
 	/// <param name="notRequired">Members this record can do without, despite its type requiring them.</param>
 	public string? Check(IReadOnlyList<RecordType> signatures, IReadOnlyDictionary<int, int>? choices = null,
-		bool checkRequired = true, IReadOnlySet<RecordType>? notRequired = null)
+		IReadOnlySet<int>? empty = null, bool partialForm = false, IReadOnlySet<RecordType>? notRequired = null)
 	{
-		var cursor = new SubrecordCursor(signatures, choices);
+		var cursor = new SubrecordCursor(signatures, choices, empty);
+		List<RecordType> notKept = [];
 		var used = new bool[members.Length];
 		var index = 0;
 
@@ -96,7 +101,10 @@ internal sealed class RecordSchema(SchemaNode[] members, bool unordered, IEnumer
 			}
 
 			used[index] = true;
+			var accepted = cursor.Accepted.Count;
 			members[index].Match(cursor);
+			if (partialForm && _listsKept && !members[index].IsKeptInPartialForm)
+				notKept.AddRange(cursor.Accepted.Skip(accepted));
 			if (!unordered) index++;
 		}
 
@@ -104,9 +112,14 @@ internal sealed class RecordSchema(SchemaNode[] members, bool unordered, IEnumer
 		if (cursor.Unexpected.Count > 0)
 			problems.Add($"unexpected (or out of order) subrecord {Join(cursor.Unexpected)}");
 
+		foreach (var (signature, size) in cursor.Empty.Distinct())
+			problems.Add($"empty {PluginStructure.Printable(signature)}, expected {size} bytes of data");
+
+		if (notKept.Count > 0) problems.Add($"a partial form, but contains {Join(notKept.Distinct())}");
+
 		var missing = members.Where((m, i) => m.IsRequired && !used[i]).Select(static m => m.FirstSignature)
 			.Where(s => notRequired?.Contains(s) != true).ToList();
-		if (checkRequired && missing.Count > 0) problems.Add($"missing required {Join(missing)}");
+		if (!partialForm && missing.Count > 0) problems.Add($"missing required {Join(missing)}");
 
 		return problems.Count == 0 ? null : string.Join("; ", problems);
 	}
@@ -136,16 +149,22 @@ internal static class RecordSchemas
 	{
 		var required = Flag(node, "required");
 		var terminator = Flag(node, "terminator");
+		var partial = Flag(node, "partial");
 
 		return node.GetProperty("type").GetString() switch
 		{
 			"subrecord" => new SubrecordNode([.. Types(node, "signatures")])
-				{ IsRequired = required, IsTerminator = terminator },
+			{
+				IsRequired = required, IsTerminator = terminator, IsKeptInPartialForm = partial,
+				Size = node.TryGetProperty("size", out var size) ? size.GetInt32() : 0,
+			},
 			"struct" => new StructNode(Members(node), Flag(node, "unordered"), Flag(node, "anyStart"),
-				Types(node, "skip")) { IsRequired = required, IsTerminator = terminator },
+					Types(node, "skip"))
+				{ IsRequired = required, IsTerminator = terminator, IsKeptInPartialForm = partial },
 			"array" => new ArrayNode(Node(node.GetProperty("element")))
-				{ IsRequired = required, IsTerminator = terminator },
-			"union" => new UnionNode(Members(node), Flag(node, "decider")) { IsRequired = required, IsTerminator = terminator },
+				{ IsRequired = required, IsTerminator = terminator, IsKeptInPartialForm = partial },
+			"union" => new UnionNode(Members(node), Flag(node, "decider"))
+				{ IsRequired = required, IsTerminator = terminator, IsKeptInPartialForm = partial },
 			var type => throw new InvalidDataException($"Unknown record member type: {type}"),
 		};
 	}

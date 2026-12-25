@@ -26,6 +26,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Mutagen.Bethesda.Plugins;
@@ -34,9 +35,11 @@ namespace CollectiveModdingToolkit.Services.Structure;
 
 /// <summary>A position in a record's subrecords while they are matched against its schema.</summary>
 /// <param name="choices">The values of a scene's ANAM subrecords, by position.</param>
+/// <param name="empty">The positions of the subrecords holding no data.</param>
 internal sealed class SubrecordCursor(
 	IReadOnlyList<RecordType> signatures,
-	IReadOnlyDictionary<int, int>? choices = null)
+	IReadOnlyDictionary<int, int>? choices = null,
+	IReadOnlySet<int>? empty = null)
 {
 	public int Position { get; private set; }
 	public bool AtEnd => Position >= signatures.Count;
@@ -47,6 +50,21 @@ internal sealed class SubrecordCursor(
 
 	/// <summary>Subrecords that fit nowhere.</summary>
 	public List<RecordType> Unexpected { get; } = [];
+
+	/// <summary>Subrecords that found their place, in order.</summary>
+	public List<RecordType> Accepted { get; } = [];
+
+	/// <summary>Subrecords holding nothing where data is required, with how many bytes are expected.</summary>
+	public List<(RecordType Signature, int Size)> Empty { get; } = [];
+
+	/// <summary>Passes over a subrecord in its place.</summary>
+	/// <param name="size">The fewest bytes it may hold, or 0 if it may be empty.</param>
+	public void Accept(int size)
+	{
+		if (size > 0 && empty?.Contains(Position) == true) Empty.Add((Current, size));
+		Accepted.Add(Current);
+		Advance();
+	}
 
 	/// <summary>Passes over a subrecord that fits nowhere, as xEdit does.</summary>
 	public void Reject()
@@ -74,6 +92,9 @@ internal abstract class SchemaNode
 	/// <summary>Nothing else in the enclosing struct follows this.</summary>
 	public bool IsTerminator { get; init; }
 
+	/// <summary>A partial form may still hold this. xEdit only checks it for a record's own members.</summary>
+	public bool IsKeptInPartialForm { get; init; }
+
 	/// <summary>Every signature used by this node or below it.</summary>
 	public HashSet<RecordType> Signatures { get; } = [];
 
@@ -95,18 +116,21 @@ internal sealed class SubrecordNode : SchemaNode
 		Signatures.UnionWith(signatures);
 	}
 
+	/// <summary>The fewest bytes of data it may hold, or 0 if it may be empty.</summary>
+	public int Size { get; init; }
+
 	public override RecordType FirstSignature { get; }
 	public override bool CanStart(RecordType signature) => Signatures.Contains(signature);
-	public override void Match(SubrecordCursor cursor) => cursor.Advance();
+	public override void Match(SubrecordCursor cursor) => cursor.Accept(Size);
 }
 
 /// <summary>Members that belong together, each appearing at most once.</summary>
 internal sealed class StructNode : SchemaNode
 {
+	private readonly bool _anyStart;
 	private readonly SchemaNode[] _members;
 	private readonly HashSet<RecordType> _skipped;
 	private readonly bool _unordered;
-	private readonly bool _anyStart;
 
 	public StructNode(SchemaNode[] members, bool unordered, bool anyStart, IEnumerable<RecordType> skipped)
 	{
@@ -140,7 +164,7 @@ internal sealed class StructNode : SchemaNode
 
 			if (_unordered)
 			{
-				index = System.Array.FindIndex(_members, m => m.CanStart(signature));
+				index = Array.FindIndex(_members, m => m.CanStart(signature));
 				if (index < 0)
 				{
 					cursor.Reject();
@@ -190,8 +214,8 @@ internal sealed class ArrayNode : SchemaNode
 /// <summary>One of several members.</summary>
 internal sealed class UnionNode : SchemaNode
 {
-	private readonly SchemaNode[] _members;
 	private readonly bool _decided;
+	private readonly SchemaNode[] _members;
 
 	/// <param name="members">The alternatives, in the order xEdit numbers them.</param>
 	/// <param name="decided">

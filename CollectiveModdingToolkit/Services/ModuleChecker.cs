@@ -273,7 +273,7 @@ public static class ModuleChecker
 		});
 
 		issues.Add(new ModuleIssue(ProblemType.ModuleInvalidStructure, Warning,
-			$"This module has [warning]{report.RecordCount}[/warning] records with [warning]unexpected, misordered, or missing data[/warning].",
+			$"This module has [warning]{report.RecordCount}[/warning] records with [warning]unexpected, misordered, empty, or missing data[/warning].",
 			ResaveSolution, Truncated(records, report.RecordCount)));
 	}
 

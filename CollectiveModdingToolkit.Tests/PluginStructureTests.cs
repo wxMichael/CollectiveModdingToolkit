@@ -27,6 +27,7 @@ using System.Text;
 using CollectiveModdingToolkit.Models.Games;
 using CollectiveModdingToolkit.Services.Structure;
 using CollectiveModdingToolkit.Services.Structure.Fallout4;
+using Mutagen.Bethesda.Plugins;
 using Xunit;
 
 namespace CollectiveModdingToolkit.Tests;
@@ -226,6 +227,31 @@ public class PluginStructureTests
 	[InlineData(0x02000800u, 1)]
 	public void MasterIndexesPastTheMasterListAreReported(uint formId, int expected) =>
 		Assert.Equal(expected, CheckFormId(formId, 0).BadMasterIndexCount);
+
+	private static RecordSchema Schema() => new(
+	[
+		new SubrecordNode([new RecordType("EDID")]) { IsKeptInPartialForm = true },
+		new SubrecordNode([new RecordType("DATA")]) { Size = 4, IsRequired = true },
+		new SubrecordNode([new RecordType("FULL")]),
+	], false, []);
+
+	[Fact]
+	public void EmptySubrecordsAreReportedWhereDataIsRequired()
+	{
+		Assert.Equal("empty DATA, expected 4 bytes of data",
+			Schema().Check([new RecordType("EDID"), new RecordType("DATA"), new RecordType("FULL")],
+				empty: new HashSet<int> { 0, 1, 2 }));
+		Assert.Null(Schema().Check([new RecordType("EDID"), new RecordType("DATA")], empty: new HashSet<int> { 0 }));
+	}
+
+	[Fact]
+	public void PartialFormsMayOnlyKeepSomeMembers()
+	{
+		Assert.Null(Schema().Check([new RecordType("EDID")], partialForm: true));
+		Assert.Equal("a partial form, but contains DATA, FULL",
+			Schema().Check([new RecordType("EDID"), new RecordType("DATA"), new RecordType("FULL")],
+				partialForm: true));
+	}
 
 	[Fact]
 	public void DamagedSizesAreReported()

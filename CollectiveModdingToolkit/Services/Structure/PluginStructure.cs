@@ -391,6 +391,7 @@ internal sealed class PluginStructure
 	{
 		List<RecordType> signatures = [];
 		Dictionary<int, int>? choices = null;
+		HashSet<int>? empty = null;
 		string? editorId = null;
 
 		try
@@ -404,6 +405,8 @@ internal sealed class PluginStructure
 
 				if (_rules.UnionChoice(record.RecordType, subrecord) is { } choice)
 					(choices ??= [])[signatures.Count] = choice;
+
+				if (subrecord.ContentLength == 0) (empty ??= []).Add(signatures.Count);
 
 				signatures.Add(subrecord.RecordType);
 			}
@@ -431,7 +434,8 @@ internal sealed class PluginStructure
 		else if (_rules.Records.TryGetValue(record.RecordType, out var schema))
 		{
 			var partial = (record.MajorRecordFlags & _rules.PartialFormFlag) != 0 && _rules.PartialForms.Contains(type);
-			message = schema.Check(signatures, choices, !partial, _rules.NotRequired(record.RecordType, groupType));
+			message = schema.Check(signatures, choices, empty, partial,
+				_rules.NotRequired(record.RecordType, groupType));
 		}
 
 		if (message != null) _report.Add(new RecordProblem(record.FormID.Raw, type, editorId, message));
