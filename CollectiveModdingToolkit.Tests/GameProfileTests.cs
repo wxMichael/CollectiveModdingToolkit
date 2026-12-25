@@ -106,6 +106,10 @@ public class GameProfileTests
 	}
 
 	[Fact]
+	public void Fallout4ArchivesCanBePatched() =>
+		Assert.True(new GameProfile(LoadFallout4()).Has(GameFeature.ArchivePatcher));
+
+	[Fact]
 	public void VariantMustMatchItsParent() =>
 		Assert.Throws<ArgumentException>(static () =>
 			new GameProfile(LoadFallout4(), new VariantDefinition("x", "X", "skyrimse")));

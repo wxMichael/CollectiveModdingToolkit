@@ -26,6 +26,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CollectiveModdingToolkit.Models;
 using CollectiveModdingToolkit.Models.FileTypes;
+using CollectiveModdingToolkit.Models.Games;
 using CollectiveModdingToolkit.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -69,12 +70,18 @@ public partial class ArchivesViewModel : GameViewModelBase
 		_dialogs = dialogs;
 		session.PropertyChanged += (_, e) =>
 		{
-			if (e.PropertyName == nameof(GameSession.Game)) WatchGame();
+			if (e.PropertyName != nameof(GameSession.Game)) return;
+
+			OnPropertyChanged(nameof(ShowPatcher));
+			WatchGame();
 		};
 		WatchGame();
 	}
 
 	public ObservableCollection<Archive> DisplayedArchives { get; } = [];
+
+	/// <summary>Whether the game's archives can be patched.</summary>
+	public bool ShowPatcher => Session.Game?.Profile.Has(GameFeature.ArchivePatcher) ?? false;
 
 	[ObservableProperty] public partial string ArchiveFilter { get; set; } = string.Empty;
 

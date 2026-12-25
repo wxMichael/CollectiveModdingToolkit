@@ -126,6 +126,11 @@ public static class GameFeature
 	/// <summary>BGSM/BGEM materials: the Materials tab and the material checks.</summary>
 	public const string Materials = "materials";
 
+	/// <summary>
+	///     Patching BA2 archives to another version from the Archives tab. Games can have the tab without it.
+	/// </summary>
+	public const string ArchivePatcher = "archivePatcher";
+
 	/// <summary>Patching the game to an older version.</summary>
 	public const string Downgrader = "downgrader";
 }

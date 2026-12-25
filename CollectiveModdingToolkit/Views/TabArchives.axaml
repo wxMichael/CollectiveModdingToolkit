@@ -69,7 +69,8 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 			<!-- Desired Version -->
 			<ctrl:GroupBox Grid.Row="0"
 			               Grid.Column="0"
-			               Header="Desired Version">
+			               Header="Desired Version"
+			               IsVisible="{Binding ShowPatcher}">
 
 				<StackPanel Orientation="Horizontal"
 				            IsEnabled="{Binding IsNotProcessing}">
@@ -116,11 +117,13 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 			            Spacing="10">
 
 				<Button Content="About"
+				        IsVisible="{Binding ShowPatcher}"
 				        MinWidth="90"
 				        Margin="0"
 				        Command="{Binding ShowAboutCommand}" />
 
 				<Button Content="Patch All"
+				        IsVisible="{Binding ShowPatcher}"
 				        Classes="Primary"
 				        Margin="0"
 				        MinWidth="90"

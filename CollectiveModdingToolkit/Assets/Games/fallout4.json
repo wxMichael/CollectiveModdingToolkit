@@ -19,6 +19,7 @@
 	"features": [
 		"scriptExtender",
 		"ba2",
+		"archivePatcher",
 		"materials",
 		"downgrader"
 	],
