@@ -30,6 +30,7 @@ internal static class Magic
 
 	internal static readonly byte[] TES4 = CodePage.GetBytes("TES4");
 	internal static readonly byte[] BTDX = CodePage.GetBytes("BTDX");
+	internal static readonly byte[] BSA = CodePage.GetBytes("BSA\0");
 	internal static readonly byte[] GNRL = CodePage.GetBytes("GNRL");
 	internal static readonly byte[] DX10 = CodePage.GetBytes("DX10");
 	internal static readonly byte[] HEDR = CodePage.GetBytes("HEDR");

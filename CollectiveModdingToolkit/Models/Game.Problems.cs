@@ -36,7 +36,6 @@ namespace CollectiveModdingToolkit.Models;
 public partial class Game
 {
 	private const string UrlAddressLibrary = "https://www.nexusmods.com/fallout4/mods/47327";
-	private const string UrlBASS = "https://www.nexusmods.com/fallout4/mods/81859";
 	private const string UrlEslGuide = "https://themidnightride.moddinglinked.com/esl.html";
 	private const string UrlF4SE = "https://www.nexusmods.com/fallout4/mods/42147";
 
@@ -65,7 +64,13 @@ public partial class Game
 
 	public bool BASSFound { get; private set; }
 	public string BASSText => BASSFound ? "Installed" : "Not Found";
-	public StatusLevel BASSStatus => BASSFound == IsOG ? StatusLevel.Good : StatusLevel.Bad;
+	private ArchiveVersionMod? ArchiveMod =>
+		Profile.ArchiveVersions.Select(static v => v.Mod).FirstOrDefault(static m => m != null);
+
+	private bool NeedsArchiveMod =>
+		ArchiveMod is { } mod && mod.GameVersions?.Contains(GameVersion) != false;
+
+	public StatusLevel BASSStatus => BASSFound == NeedsArchiveMod ? StatusLevel.Good : StatusLevel.Bad;
 
 	/// <summary>Only shown when it's missing and needed or found and not needed.</summary>
 	public string? BASSTip { get; private set; }
@@ -281,42 +286,41 @@ public partial class Game
 			url: UrlAddressLibrary);
 	}
 
+	/// <summary>The mod some game versions need to load newer archives. Unneeded on the others.</summary>
 	private void CheckBASS()
 	{
 		BASSPath = null;
 		BASSFound = false;
 		BASSTip = null;
-		if (!Directory.Exists(F4SEPath)) return;
+		if (ArchiveMod is not { } mod || !Directory.Exists(F4SEPath)) return;
 
-		const string fileName = "BackportedBA2Support.dll";
-		BASSPath = Path.Combine(F4SEPath, fileName);
+		BASSPath = Path.Combine(F4SEPath, mod.File);
 		BASSFound = FileExistsInGame(BASSPath);
-		if (IsOG == BASSFound) return;
+		if (NeedsArchiveMod == BASSFound) return;
 
-		if (IsOG)
+		if (NeedsArchiveMod)
 		{
-			BASSTip = $"Backported Archive2 Support System (BASS) is required for {GameVersion}.";
+			BASSTip = $"{mod.Name} is required for {GameVersion}.";
 			AddProblem(
 				ProblemType.FileNotFound,
 				Severity.Critical,
-				$"Backported Archive2 Support System ({fileName}) was [bad]not found[/bad]. It is [accent]required[/accent] when playing a downgraded game.",
+				$"{mod.Name} ({mod.File}) was [bad]not found[/bad]. It is [accent]required[/accent] to load newer archives on {GameVersion}.",
 				BASSPath,
-				solution: "[accent]Download and install[/accent] Backported Archive2 Support System (BASS).",
+				solution: $"[accent]Download and install[/accent] {mod.Name}.",
 				solutionType: SolutionType.DownloadMod,
-				url: UrlBASS);
+				url: mod.Url);
 		}
 		else
 		{
-			BASSTip = $"Backported Archive2 Support System (BASS) is incompatible with {GameVersion}.";
+			BASSTip = $"{mod.Name} is incompatible with {GameVersion}.";
 			AddProblem(
 				ProblemType.IncompatibleMod,
 				Severity.Critical,
-				$"Backported Archive2 Support System ({fileName}) is installed. This mod is only for downgraded games and is incompatible with {GameVersion}.",
+				$"{mod.Name} ({mod.File}) is installed. This mod is only for {string.Join(" and ", mod.GameVersions ?? [])} and is incompatible with {GameVersion}.",
 				BASSPath,
-				solution:
-				"[accent]Uninstall[/accent] Backported Archive2 Support System (BASS) or use the [accent]Downgrader[/accent].",
+				solution: $"[accent]Uninstall[/accent] {mod.Name} or use the [accent]Downgrader[/accent].",
 				solutionType: SolutionType.RemoveMod,
-				url: UrlBASS);
+				url: mod.Url);
 		}
 	}
 
@@ -431,15 +435,22 @@ public partial class Game
 				"Re-download or reinstall the mod it belongs to.");
 		}
 
-		foreach (var name in ArchivesUnknown)
+		foreach (var name in ArchivesOtherGame.Union(ArchivesUnknown, StringComparer.OrdinalIgnoreCase))
 		{
 			if (!ArchivesWinning.TryGetValue(ArchiveKey(name), out var archive)) continue;
 
-			var detail = archive.ArchiveVersion is 1 or 7 or 8
+			var version = archive.ArchiveVersion.GetValueOrDefault();
+			var supported = Profile.ArchiveVersions.Any(v => v.Versions.Contains(version));
+			var detail = supported
 				? $"format {archive.ArchiveFormat ?? "unknown"}"
-				: $"version {archive.ArchiveVersion}";
+				: $"{(ArchiveVersions.IsBsa(version) ? "BSA " : "")}version {version}";
+			string[] games = supported ? [] : [.. ArchiveVersions.GamesUsing(version)];
+			var forGames = games.Length > 0
+				? $" Games that use this version: {string.Join(", ", games)}."
+				: string.Empty;
+
 			AddProblem(ProblemType.InvalidArchive, Severity.Medium,
-				$"This archive has an unsupported {detail}. Fallout 4 archives are General or Texture, version 1, 7, or 8.",
+				$"This archive has an unsupported {detail}. {Profile.Definition.Name} archives are General or Texture, version {ArchiveVersionList()}.{forGames}",
 				archive.RealPath, archive.Mod,
 				"It may be for another game, or corrupted. Re-download the mod it belongs to.");
 		}

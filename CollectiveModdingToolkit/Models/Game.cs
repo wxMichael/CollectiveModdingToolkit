@@ -160,10 +160,18 @@ public partial class Game : ObservableObject
 
 	public SortedSet<string> ArchivesGeneral { get; } = new(StringComparer.OrdinalIgnoreCase);
 	public SortedSet<string> ArchivesTexture { get; } = new(StringComparer.OrdinalIgnoreCase);
-	public SortedSet<string> ArchivesOG { get; } = new(StringComparer.OrdinalIgnoreCase);
-	public SortedSet<string> ArchivesNG { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>The enabled archives of each group of versions the game can load.</summary>
+	public IReadOnlyList<ArchiveVersionGroup> ArchiveVersionGroups { get; private set; } = [];
+
+	/// <summary>Archives with a header version that only other games use.</summary>
+	public SortedSet<string> ArchivesOtherGame { get; } = new(StringComparer.OrdinalIgnoreCase);
+
 	public SortedSet<string> ArchivesUnreadable { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>Archives with a version no known game uses, or an unrecognized format.</summary>
 	public SortedSet<string> ArchivesUnknown { get; } = new(StringComparer.OrdinalIgnoreCase);
+
 
 	private List<Module> Modules { get; } = [];
 	public Dictionary<string, Module> ModulesWinning { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -221,6 +229,7 @@ public partial class Game : ObservableObject
 	public StatusLevel TotalArchivesStatus => Status.ForLimit(TotalArchives, TotalArchivesMax);
 
 	public bool HasArchivesUnreadable => ArchivesUnreadable.Count > 0;
+	public bool HasArchivesOtherGame => ArchivesOtherGame.Count > 0;
 	public bool HasArchivesUnknown => ArchivesUnknown.Count > 0;
 
 	public SortedSet<string> BA2Suffixes { get; private set; }
@@ -281,15 +290,36 @@ public partial class Game : ObservableObject
 	internal IniFile? GetGameIni(string fileName) =>
 		Config?.GetLayer(fileName) ?? Prefs?.GetLayer(fileName);
 
-	/// <summary>The accepted versions as text, such as "0.95 and 1.00".</summary>
-	private string ModuleVersionList(string before = "", string after = "")
+	public string ArchivesHeader => Profile.Definition.Archives is { } archives
+		? $"Archives ({archives.Format})"
+		: "Archives";
+
+	/// <summary>Markup explaining the archive version counts.</summary>
+	public string ArchiveVersionTip
 	{
-		string[] versions = [.. Profile.ModuleVersions.Select(v => $"{before}{v}{after}")];
-		var comma = versions.Length > 2 ? "," : string.Empty;
-		return versions.Length > 1
-			? $"{string.Join(", ", versions[..^1])}{comma} and {versions[^1]}"
-			: string.Concat(versions);
+		get
+		{
+			List<string> lines = [.. Profile.Definition.Archives?.Notes ?? []];
+			if (lines.Count > 0) lines.Add(string.Empty);
+			lines.Add($"{Profile.Definition.Name} supports only {ArchiveVersionList("[b]v", "[/b]")}.");
+			lines.Add("[b]Other games:[/b] Archives with a version made for a different game.");
+			lines.Add("[b]v????:[/b] Archives with a version no known game uses, or an unrecognized format.");
+			return string.Join('\n', lines);
+		}
 	}
+
+	/// <summary>The archive versions the game can load as text, such as "1, 7 and 8".</summary>
+	private string ArchiveVersionList(string before = "", string after = "") =>
+		JoinList([.. Profile.ArchiveVersions.SelectMany(static g => g.Versions).Select(v => $"{before}{v}{after}")]);
+
+	private static string JoinList(string[] items) =>
+		items.Length > 1
+			? $"{string.Join(", ", items[..^1])}{(items.Length > 2 ? "," : "")} and {items[^1]}"
+			: string.Concat(items);
+
+	/// <summary>The accepted versions as text, such as "0.95 and 1.00".</summary>
+	private string ModuleVersionList(string before = "", string after = "") =>
+		JoinList([.. Profile.ModuleVersions.Select(v => $"{before}{v}{after}")]);
 
 	/// <summary>Whether a plugin (or archive base name) is listed in Fallout4.ccc.</summary>
 	internal bool IsCreationClubName(string name) =>
@@ -765,8 +795,8 @@ public partial class Game : ObservableObject
 	{
 		ArchivesGeneral.Clear();
 		ArchivesTexture.Clear();
-		ArchivesOG.Clear();
-		ArchivesNG.Clear();
+		ArchivesOtherGame.Clear();
+		ArchiveVersionGroups = [.. Profile.ArchiveVersions.Select(static v => new ArchiveVersionGroup(v))];
 		ArchivesUnreadable.Clear();
 		ArchivesUnknown.Clear();
 
@@ -788,18 +818,13 @@ public partial class Game : ObservableObject
 				continue;
 			}
 
-			switch (archive.ArchiveVersion)
-			{
-				case 1:
-					ArchivesOG.Add(archive.Name);
-					break;
-				case 7 or 8:
-					ArchivesNG.Add(archive.Name);
-					break;
-				default:
-					ArchivesUnknown.Add(archive.Name);
-					break;
-			}
+			var version = archive.ArchiveVersion.GetValueOrDefault();
+			if (ArchiveVersionGroups.FirstOrDefault(g => g.Support.Versions.Contains(version)) is { } group)
+				group.Archives.Add(archive.Name);
+			else if (ArchiveVersions.IsKnown(version))
+				ArchivesOtherGame.Add(archive.Name);
+			else
+				ArchivesUnknown.Add(archive.Name);
 
 			switch (archive.ArchiveFormat)
 			{
@@ -808,6 +833,8 @@ public partial class Game : ObservableObject
 					break;
 				case "DX10":
 					ArchivesTexture.Add(archive.Name);
+					break;
+				case "BSA":
 					break;
 				default:
 					ArchivesUnknown.Add(archive.Name);
@@ -823,4 +850,12 @@ public sealed class ModuleVersionGroup(string version)
 	public string Version { get; } = version;
 	public string Label => $"HEDR v{Version}:";
 	public SortedSet<string> Modules { get; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+/// <summary>The enabled archives with one of a group of header versions the game can load.</summary>
+public sealed class ArchiveVersionGroup(ArchiveVersionSupport support)
+{
+	public ArchiveVersionSupport Support { get; } = support;
+	public string Label => $"{Support.Label}:";
+	public SortedSet<string> Archives { get; } = new(StringComparer.OrdinalIgnoreCase);
 }

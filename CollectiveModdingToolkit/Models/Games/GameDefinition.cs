@@ -34,6 +34,7 @@ namespace CollectiveModdingToolkit.Models.Games;
 /// <param name="ModuleVersionNotes">
 ///     Lines of <c>RichText</c> markup about the game's module versions, for the Overview's tooltip.
 /// </param>
+/// <param name="Archives">The archives the game loads.</param>
 public sealed record GameDefinition(
 	string Id,
 	string Name,
@@ -48,7 +49,40 @@ public sealed record GameDefinition(
 	IReadOnlyList<string>? Features = null,
 	ModuleSupport? Modules = null,
 	IReadOnlyList<string>? ModuleVersions = null,
-	IReadOnlyList<string>? ModuleVersionNotes = null);
+	IReadOnlyList<string>? ModuleVersionNotes = null,
+	ArchiveSupport? Archives = null);
+
+/// <summary>The archives a game loads.</summary>
+/// <param name="Format">The name of the archive format: <c>BA2</c>, or <c>BSA</c> for games older than Fallout 4.</param>
+/// <param name="Versions">The header versions the game can load, grouped as the Overview counts them.</param>
+/// <param name="Notes">Lines of <c>RichText</c> markup about the versions, for the Overview's tooltip.</param>
+public sealed record ArchiveSupport(
+	string Format,
+	IReadOnlyList<ArchiveVersionSupport> Versions,
+	IReadOnlyList<string>? Notes = null);
+
+/// <summary>Header versions the game supports in the same way.</summary>
+/// <param name="Label">What the Overview calls them.</param>
+/// <param name="Versions">The header versions.</param>
+/// <param name="Mod">The mod needed to load them, or null if the game always loads them by itself.</param>
+public sealed record ArchiveVersionSupport(
+	string Label,
+	IReadOnlyList<int> Versions,
+	ArchiveVersionMod? Mod = null);
+
+/// <summary>A mod that lets a game load archive versions it can't by itself.</summary>
+/// <param name="File">The file, relative to the game's script extender plugins folder.</param>
+/// <param name="Name">Display name of the mod.</param>
+/// <param name="Url">Where to download the mod.</param>
+/// <param name="GameVersions">
+///     Game versions (see <c>GameVersion</c>) that need the mod; the others load the archives by themselves. Null means
+///     every version needs it.
+/// </param>
+public sealed record ArchiveVersionMod(
+	string File,
+	string Name,
+	string? Url = null,
+	IReadOnlyList<string>? GameVersions = null);
 
 /// <summary>How a game handles a kind of module (Light/ESL or Medium/ESH).</summary>
 public static class ModuleSupportKind
@@ -170,6 +204,9 @@ public sealed class GameProfile
 
 	/// <summary>The module (HEDR) versions the game accepts.</summary>
 	public IReadOnlyList<string> ModuleVersions => Definition.ModuleVersions ?? [];
+
+	/// <summary>The archive header versions the game can load.</summary>
+	public IReadOnlyList<ArchiveVersionSupport> ArchiveVersions => Definition.Archives?.Versions ?? [];
 
 	/// <summary>Support for Light (ESL) modules. Games that don't say otherwise don't have them.</summary>
 	public ModuleTypeSupport LightModules => Definition.Modules?.Light ?? new ModuleTypeSupport();

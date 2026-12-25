@@ -44,7 +44,7 @@ public partial class Archive : ObservableObject, IFile
 
 	[ObservableProperty] public partial byte? ArchiveVersion { get; private set; }
 
-	/// <summary>"GNRL" or "DX10". Null if unreadable or the format is unrecognized.</summary>
+	/// <summary>"GNRL" or "DX10", or "BSA" for the older format. Null if unreadable or the format is unrecognized.</summary>
 	public string? ArchiveFormat { get; private set; }
 
 	public string OriginText => Origin?.DisplayName ?? "Unknown";
@@ -138,6 +138,15 @@ public partial class Archive : ObservableObject, IFile
 			return;
 		}
 
+		// An older game's archive. Only its version is of interest.
+		if (bytesRead == header.Length && header.AsSpan(0, 4).SequenceEqual(Magic.BSA))
+		{
+			SetArchiveVersion(header[4]);
+			ArchiveFormat = "BSA";
+			IsReadable = true;
+			return;
+		}
+
 		if (bytesRead != header.Length || !header.AsSpan(0, 4).SequenceEqual(Magic.BTDX))
 		{
 			_readFailReason = FailReason.NotBA2;
@@ -181,6 +190,7 @@ public partial class Archive : ObservableObject, IFile
 
 		ReadHeader();
 		if (_readFailReason is { } readFailReason) return Fail(readFailReason);
+		if (ArchiveFormat == "BSA") return Fail(FailReason.NotBA2);
 		if (ArchiveVersion is not (1 or 7 or 8)) return Fail(FailReason.UnknownVersion);
 
 		var alreadyPatched = version == 1 ? ArchiveVersion == 1 : ArchiveVersion is 7 or 8;

@@ -88,6 +88,24 @@ public class GameProfileTests
 	}
 
 	[Fact]
+	public void Fallout4ArchiveVersionsSayWhichNeedAMod()
+	{
+		var versions = new GameProfile(LoadFallout4()).ArchiveVersions;
+		Assert.Equal([1, 7, 8], versions.SelectMany(static v => v.Versions));
+		Assert.Null(versions[0].Mod);
+		Assert.Equal(["Old-Gen", "Down-Grade"], versions[1].Mod?.GameVersions);
+	}
+
+	[Fact]
+	public void ArchiveVersionsOfOtherGamesAreKnown()
+	{
+		Assert.Contains("Skyrim SE", ArchiveVersions.GamesUsing(105));
+		Assert.Contains("Starfield", ArchiveVersions.GamesUsing(2));
+		Assert.True(ArchiveVersions.IsKnown(100));
+		Assert.False(ArchiveVersions.IsKnown(99));
+	}
+
+	[Fact]
 	public void VariantMustMatchItsParent() =>
 		Assert.Throws<ArgumentException>(static () =>
 			new GameProfile(LoadFallout4(), new VariantDefinition("x", "X", "skyrimse")));
