@@ -2454,7 +2454,7 @@
 		{"type":"subrecord","signatures":["GNAM"],"size":4},
 		{"required":true,"type":"subrecord","signatures":["NAM5"]},
 		{"required":true,"type":"subrecord","signatures":["NAM6"],"size":4},
-		{"required":true,"type":"subrecord","signatures":["NAM7"],"size":4},
+		{"type":"subrecord","signatures":["NAM7"],"size":4},
 		{"type":"subrecord","signatures":["NAM4"],"size":4},
 		{"type":"subrecord","signatures":["MWGT"],"size":12},
 		{"required":true,"type":"subrecord","signatures":["NAM8"],"size":4},
@@ -3293,7 +3293,7 @@
 		{"type":"array","element":{"type":"subrecord","signatures":["TNAM"]}},
 		{"type":"subrecord","signatures":["INTV"],"size":4},
 		{"type":"subrecord","signatures":["XEKD"]},
-		{"required":true,"type":"subrecord","signatures":["INCC"],"size":4}
+		{"type":"subrecord","signatures":["INCC"],"size":4}
 	]},
 	"PLYR":{"name":"Player Reference","members":[
 		{"partial":true,"type":"subrecord","signatures":["EDID"]},
