@@ -105,11 +105,16 @@ public static class ModuleSupportKind
 /// </param>
 /// <param name="ModName">Display name of the mod.</param>
 /// <param name="ModUrl">Where to download the mod.</param>
+/// <param name="GameVersions">
+///     For <see cref="ModuleSupportKind.Mod" />: game versions (see <c>GameVersion</c>) the mod works on; the others
+///     don't support the module type. Null means every version.
+/// </param>
 public sealed record ModuleTypeSupport(
 	string Support = ModuleSupportKind.None,
 	string? ModFile = null,
 	string? ModName = null,
-	string? ModUrl = null);
+	string? ModUrl = null,
+	IReadOnlyList<string>? GameVersions = null);
 
 /// <summary>Which module types a game supports. Full modules are always supported.</summary>
 public sealed record ModuleSupport(ModuleTypeSupport? Light = null, ModuleTypeSupport? Medium = null);

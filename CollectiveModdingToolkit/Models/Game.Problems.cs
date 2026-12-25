@@ -64,6 +64,7 @@ public partial class Game
 
 	public bool BASSFound { get; private set; }
 	public string BASSText => BASSFound ? "Installed" : "Not Found";
+
 	private ArchiveVersionMod? ArchiveMod =>
 		Profile.ArchiveVersions.Select(static v => v.Mod).FirstOrDefault(static m => m != null);
 
@@ -81,14 +82,27 @@ public partial class Game
 	public bool MediumMastersFound { get; private set; }
 	public string MediumMastersText => MediumMastersFound ? "Installed" : "Not Found";
 
-	public StatusLevel MediumMastersStatus => MediumMastersFound ? StatusLevel.Good :
-		ModulesMediumAsFull.Count > 0 ? StatusLevel.Bad : StatusLevel.Neutral;
-
-	public string? MediumMastersTip => MediumMastersFound
-		? null
+	public StatusLevel MediumMastersStatus => MediumMastersFound
+		? ModRunsOnGameVersion(Profile.MediumModules) ? StatusLevel.Good : StatusLevel.Bad
 		: ModulesMediumAsFull.Count > 0
-			? $"{ModulesMediumAsFull.Count} enabled Medium module(s) are loaded as Full modules without it."
-			: "Only needed if you use Medium modules.";
+			? StatusLevel.Bad
+			: StatusLevel.Neutral;
+
+	public string? MediumMastersTip
+	{
+		get
+		{
+			var support = Profile.MediumModules;
+			if (!ModRunsOnGameVersion(support))
+				return $"{support.ModName ?? support.ModFile} is incompatible with {GameVersion}.";
+
+			if (MediumMastersFound) return null;
+
+			return ModulesMediumAsFull.Count > 0
+				? $"{ModulesMediumAsFull.Count} enabled Medium module(s) are loaded as Full modules without it."
+				: "Only needed if you use Medium modules.";
+		}
+	}
 
 	private void AddProblem(
 		ProblemType type,
@@ -332,17 +346,36 @@ public partial class Game
 		    support.ModFile == null) return;
 
 		MediumMastersPath = Path.Combine(F4SEPath, support.ModFile);
-		if (MediumMastersFound || ModulesMediumAsFull.Count == 0) return;
+		var supported = ModRunsOnGameVersion(support);
+		// Nothing is wrong if the mod works, or if it's absent and no module needs it.
+		if (MediumMastersFound ? supported : ModulesMediumAsFull.Count == 0) return;
 
 		var modName = support.ModName ?? support.ModFile;
+		var onlyFor = string.Join(" and ", support.GameVersions ?? []);
+		if (MediumMastersFound)
+		{
+			AddProblem(
+				ProblemType.IncompatibleMod,
+				Severity.Medium,
+				$"{modName} ({support.ModFile}) is installed. This mod is only for {onlyFor} and is incompatible with {GameVersion}.",
+				MediumMastersPath,
+				solution: $"[accent]Uninstall[/accent] {modName} or use the [accent]Downgrader[/accent].",
+				solutionType: SolutionType.RemoveMod,
+				url: support.ModUrl,
+				itemList: [.. ModulesMediumAsFull]);
+			return;
+		}
+
 		AddProblem(
 			ProblemType.FileNotFound,
 			Severity.Medium,
 			$"{ModulesMediumAsFull.Count} Medium module(s) are enabled, but {modName} ({support.ModFile}) was [bad]not found[/bad]. Without it, {Name} loads them as [accent]Full[/accent] modules, using up Full slots.",
 			MediumMastersPath,
-			solution: $"[accent]Download and install[/accent] {modName}, or disable the Medium modules.",
-			solutionType: SolutionType.DownloadMod,
-			url: support.ModUrl,
+			solution: supported
+				? $"[accent]Download and install[/accent] {modName}, or disable the Medium modules."
+				: $"[accent]Disable[/accent] the Medium modules, or use the [accent]Downgrader[/accent]: {modName} is only for {onlyFor}.",
+			solutionType: supported ? SolutionType.DownloadMod : SolutionType.None,
+			url: supported ? support.ModUrl : null,
 			itemList: [.. ModulesMediumAsFull]);
 	}
 

@@ -73,7 +73,8 @@
 			"support": "mod",
 			"modFile": "MediumMasters.dll",
 			"modName": "Medium Masters",
-			"modUrl": "https://www.nexusmods.com/fallout4/mods/0000"
+			"modUrl": "https://www.nexusmods.com/fallout4/mods/113060",
+			"gameVersions": ["Old-Gen", "Down-Grade"]
 		}
 	},
 	"stores": {

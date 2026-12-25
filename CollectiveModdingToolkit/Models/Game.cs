@@ -283,13 +283,6 @@ public partial class Game : ObservableObject
 		}
 	}
 
-	/// <summary>
-	///     One game INI on its own, without the layers above it.
-	///     Null if it doesn't exist or wasn't read.
-	/// </summary>
-	internal IniFile? GetGameIni(string fileName) =>
-		Config?.GetLayer(fileName) ?? Prefs?.GetLayer(fileName);
-
 	public string ArchivesHeader => Profile.Definition.Archives is { } archives
 		? $"Archives ({archives.Format})"
 		: "Archives";
@@ -307,6 +300,13 @@ public partial class Game : ObservableObject
 			return string.Join('\n', lines);
 		}
 	}
+
+	/// <summary>
+	///     One game INI on its own, without the layers above it.
+	///     Null if it doesn't exist or wasn't read.
+	/// </summary>
+	internal IniFile? GetGameIni(string fileName) =>
+		Config?.GetLayer(fileName) ?? Prefs?.GetLayer(fileName);
 
 	/// <summary>The archive versions the game can load as text, such as "1, 7 and 8".</summary>
 	private string ArchiveVersionList(string before = "", string after = "") =>
@@ -631,7 +631,8 @@ public partial class Game : ObservableObject
 
 	/// <summary>
 	///     Whether the game loads a module type, and for one that needs a mod, whether the mod was found.
-	///     A mod that can't be detected is assumed installed.
+	///     A mod that can't be detected is assumed installed. A mod that doesn't work on this game version
+	///     provides nothing, even when found.
 	/// </summary>
 	private bool IsModuleTypeEnabled(ModuleTypeSupport support, out bool modFound)
 	{
@@ -641,13 +642,16 @@ public partial class Game : ObservableObject
 			case ModuleSupportKind.Native:
 				return true;
 			case ModuleSupportKind.Mod:
-				if (support.ModFile == null) return true;
+				if (support.ModFile == null) return ModRunsOnGameVersion(support);
 				modFound = Directory.Exists(F4SEPath) && FileExistsInGame(Path.Combine(F4SEPath, support.ModFile));
-				return modFound;
+				return modFound && ModRunsOnGameVersion(support);
 			default:
 				return false;
 		}
 	}
+
+	private bool ModRunsOnGameVersion(ModuleTypeSupport support) =>
+		support.GameVersions?.Contains(GameVersion) != false;
 
 	/// <summary>
 	///     Files in a Data subfolder as the game sees them. Under MO2, mod files only appear in the real Data folder while
