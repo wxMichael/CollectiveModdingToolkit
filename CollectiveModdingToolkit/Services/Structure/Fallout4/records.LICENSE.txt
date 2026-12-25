@@ -1,5 +1,5 @@
 records.json is generated from the record definitions of xEdit
-(https://github.com/TES5Edit/TES5Edit, tag xedit-4.1.5r-hotfix2).
+(https://github.com/TES5Edit/TES5Edit, commit c5878ae75aabe862c4b0a936c377290fb946abd8).
 
 This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this

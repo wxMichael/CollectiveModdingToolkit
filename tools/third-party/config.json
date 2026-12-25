@@ -46,7 +46,7 @@
 			"name": "xEdit",
 			"license": "MPL 2.0",
 			"details": [
-				"https://github.com/TES5Edit/TES5Edit  (tag xedit-4.1.5r-hotfix2, commit dd1d438d1f0544727c7a53d373b8364ecf7d49bc)",
+				"https://github.com/TES5Edit/TES5Edit  (commit c5878ae75aabe862c4b0a936c377290fb946abd8)",
 				"Used in: the plugin structure check. Its record definitions are exported from xEdit's, and its",
 				"matching rules are ported from xEdit to C#.",
 				"The source of these parts is available under the MPL 2.0 at",
