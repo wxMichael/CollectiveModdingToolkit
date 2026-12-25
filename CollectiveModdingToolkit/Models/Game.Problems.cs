@@ -21,7 +21,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -42,22 +41,6 @@ public partial class Game
 	private const string UrlF4SE = "https://www.nexusmods.com/fallout4/mods/42147";
 
 	private const string SolutionVerify = "Verify the game files in Steam (or reinstall) to restore it.";
-
-	/// <summary>Games and the module (HEDR) versions they accept. A module with another version is for a different game.</summary>
-	private static readonly Dictionary<string, string[]> ModuleVersionSupport = new()
-	{
-		["Morrowind"] = ["1.2", "1.3"],
-		["Oblivion"] = ["0.8", "1.0"],
-		["Skyrim LE"] = ["0.94", "1.70"],
-		["Skyrim VR"] = ["0.94", "1.70"],
-		["Skyrim SE"] = ["0.94", "1.70", "1.71"],
-		["Fallout 3"] = ["0.85", "0.94"],
-		["Fallout 4 VR"] = ["0.95"],
-		["Fallout 4"] = ["0.95", "1.00"],
-		["Fallout NV"] = ["0.94", "1.32", "1.33", "1.34"],
-		["Fallout 76"] = ["68.0", "216.0", "223.0"],
-		["Starfield"] = ["0.96"],
-	};
 
 	/// <summary>Things found while gathering Overview info, most serious first.</summary>
 	public ObservableCollection<ProblemInfo> Problems { get; } = [];
@@ -496,25 +479,20 @@ public partial class Game
 				"Re-download or reinstall the mod it belongs to.");
 		}
 
-		foreach (var name in ModulesUnknown)
+		foreach (var name in ModulesOtherGame.Concat(ModulesUnknown))
 		{
 			if (!ModulesWinning.TryGetValue(name, out var module) || !module.WasRead ||
 			    module.IsReadable != true) continue;
 
-			var version = module.HEDRVersion.ToString("0.0#", CultureInfo.InvariantCulture);
-			string[] games =
-			[
-				.. ModuleVersionSupport
-					.Where(g => g.Value.Any(v =>
-						Math.Abs(double.Parse(v, CultureInfo.InvariantCulture) - module.HEDRVersion) < 0.005))
-					.Select(g => g.Key),
-			];
+			var version = ModuleVersions.Format(module.HEDRVersion);
+			string[] games = [.. ModuleVersions.GamesUsing(module.HEDRVersion)];
 			var forGames = games.Length > 0
 				? $" Games that use this version: {string.Join(", ", games)}."
 				: string.Empty;
+			var game = Profile.Definition.Name;
 
 			AddProblem(ProblemType.InvalidModule, Severity.Critical,
-				$"The module version ({version}) is not valid for Fallout 4. Fallout 4 uses 0.95 and 1.00.{forGames}",
+				$"Module version [bad]{version}[/bad] is not valid for [accent]{game}[/accent], which uses [accent]{ModuleVersionList()}[/accent].{forGames}",
 				module.RealPath, module.Mod,
 				"Files with invalid versions [warning]should be replaced, recreated, or removed[/warning]. Fixing these requires advanced technical knowledge and involves hex editing the file to correct its data and structure. Use such mods [bad]AT YOUR OWN RISK[/bad] as they have [bad]undefined behavior and conflicts[/bad].");
 		}

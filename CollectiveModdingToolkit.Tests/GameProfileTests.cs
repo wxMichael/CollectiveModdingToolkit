@@ -67,6 +67,27 @@ public class GameProfileTests
 	}
 
 	[Fact]
+	public void Fallout4ModuleVersionsMatchHeaderValues()
+	{
+		var versions = new GameProfile(LoadFallout4()).ModuleVersions;
+		Assert.Equal(["0.95", "1.00"], versions);
+
+		// Header versions are floats, rounded to two places when read.
+		Assert.True(ModuleVersions.Matches("0.95", Math.Round(0.95f, 2)));
+		Assert.True(ModuleVersions.Matches("1.00", Math.Round(1.0f, 2)));
+		Assert.False(ModuleVersions.Matches("0.95", Math.Round(0.94f, 2)));
+	}
+
+	[Fact]
+	public void GamesUsingAModuleVersionIncludeThoseWithAndWithoutDefinitions()
+	{
+		Assert.Contains("Fallout 4", ModuleVersions.GamesUsing(0.95));
+		Assert.Contains("Fallout 4 VR", ModuleVersions.GamesUsing(0.95));
+		Assert.DoesNotContain("Fallout 4", ModuleVersions.GamesUsing(0.94));
+		Assert.Empty(ModuleVersions.GamesUsing(0.5));
+	}
+
+	[Fact]
 	public void VariantMustMatchItsParent() =>
 		Assert.Throws<ArgumentException>(static () =>
 			new GameProfile(LoadFallout4(), new VariantDefinition("x", "X", "skyrimse")));

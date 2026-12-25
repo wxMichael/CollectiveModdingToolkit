@@ -22,6 +22,22 @@
 		"materials",
 		"downgrader"
 	],
+	"moduleVersions": ["0.95", "1.00"],
+	"moduleVersionNotes": [
+		"[b]Plugin header v1.00[/b] enables a larger Form ID range than [b]v0.95[/b].",
+		"Any plugins with IDs below [b]800[/b] [b][caution]MUST[/caution][/b] be [b]v1.00[/b].",
+		"",
+		"FO4VR only supports [b]v0.95[/b].",
+		"",
+		"In the base game, these 4 modules are [b]v0.95[/b]:",
+		"\u2022 DLCCoast.esm",
+		"\u2022 DLCworkshop02.esm",
+		"\u2022 DLCworkshop03.esm",
+		"\u2022 DLCNukaWorld.esm",
+		"",
+		"Files with [b][bad]v0.94[/bad][/b] were likely made with [b][bad]FalloutSnip[/bad][/b] and should be replaced, recreated, or removed. Fixing these requires advanced technical knowledge and involves hex editing the file to correct its data and structure.",
+		"Use such mods [b][bad]AT YOUR OWN RISK[/bad][/b] as they have [b][bad]undefined behavior and conflicts[/bad][/b]."
+	],
 	"modules": {
 		"light": {
 			"support": "native"

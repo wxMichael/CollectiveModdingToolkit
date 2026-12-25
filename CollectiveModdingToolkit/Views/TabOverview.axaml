@@ -593,66 +593,63 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					           Classes="Neutral"
 					           Classes.Bad="{Binding HasModulesUnreadable}" />
 				</Grid>
-				<Grid Classes="Table"
-				      ColumnDefinitions="Auto,Auto,*"
-				      RowDefinitions="Auto,Auto,Auto,Auto">
-
+				<StackPanel Grid.IsSharedSizeScope="True">
 					<ToolTip.Tip>
-						<TextBlock>
-							<Bold>Plugin header v1.00</Bold> enables a larger Form ID range than <Bold>v0.95</Bold>.
-							<LineBreak />
-							Any plugins with IDs below <Bold>800</Bold> <Bold Classes="Caution">MUST</Bold> be
-							<Bold>v1.00</Bold>.
-							<LineBreak />
-							<LineBreak />
-							FO4VR only supports <Bold>v0.95</Bold>.<LineBreak />
-							<LineBreak />
-							In the base game, these 4 modules are <Bold>v0.95</Bold>:<LineBreak />
-							• DLCCoast.esm<LineBreak />
-							• DLCworkshop02.esm<LineBreak />
-							• DLCworkshop03.esm<LineBreak />
-							• DLCNukaWorld.esm<LineBreak />
-							<LineBreak />
-							<Bold>HEDR v????:</Bold> These modules have an unsupported header version.<LineBreak />
-							Fallout 4 supports only <Bold>v0.95</Bold> and <Bold>v1.00</Bold>.<LineBreak />
-							<LineBreak />
-							Files with <Bold Classes="Bad">v0.94</Bold> were likey made with
-							<Bold Classes="Bad">FalloutSnip</Bold> and should be replaced, recreated, or removed. Fixing these requires advanced technical knowledge and involves hex editing the file to correct its data and structure.
-							<LineBreak />
-							Use such mods <Bold Classes="Bad">AT YOUR OWN RISK</Bold> as they have
-							<Bold Classes="Bad">undefined behavior and conflicts</Bold>.
-						</TextBlock>
+						<TextBlock ctrl:RichText.Markup="{Binding ModuleVersionTip}" />
 					</ToolTip.Tip>
 
-					<Separator Grid.Row="0"
-					           Grid.Column="0"
-					           Grid.ColumnSpan="3" />
+					<Separator />
 
-					<TextBlock Grid.Row="1"
-					           Grid.Column="0"
-					           Text="HEDR v1.00:" />
-					<TextBlock Grid.Row="1"
-					           Grid.Column="1"
-					           Text="{Binding Modules100.Count, StringFormat='{}{0,5}'}" />
+					<ItemsControl ItemsSource="{Binding ModuleVersionGroups}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate DataType="models:ModuleVersionGroup">
+								<Grid Classes="Table">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="Auto"
+										                  SharedSizeGroup="VersionLabel" />
+										<ColumnDefinition Width="Auto" />
+									</Grid.ColumnDefinitions>
 
-					<TextBlock Grid.Row="2"
-					           Grid.Column="0"
-					           Text="HEDR v0.95:" />
-					<TextBlock Grid.Row="2"
-					           Grid.Column="1"
-					           Text="{Binding Modules095.Count, StringFormat='{}{0,5}'}" />
+									<TextBlock Grid.Column="0"
+									           Text="{Binding Label}" />
+									<TextBlock Grid.Column="1"
+									           Text="{Binding Modules.Count, StringFormat='{}{0,5}'}" />
+								</Grid>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
 
-					<TextBlock Grid.Row="3"
-					           Grid.Column="0"
-					           Text="HEDR v????:"
-					           Classes="Neutral"
-					           Classes.Bad="{Binding HasModulesUnknown}" />
-					<TextBlock Grid.Row="3"
-					           Grid.Column="1"
-					           Text="{Binding ModulesUnknown.Count, StringFormat='{}{0,5}'}"
-					           Classes="Neutral"
-					           Classes.Bad="{Binding HasModulesUnknown}" />
-				</Grid>
+					<Grid Classes="Table"
+					      RowDefinitions="Auto,Auto">
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="Auto"
+							                  SharedSizeGroup="VersionLabel" />
+							<ColumnDefinition Width="Auto" />
+						</Grid.ColumnDefinitions>
+
+						<TextBlock Grid.Row="0"
+						           Grid.Column="0"
+						           Text="Other Game:"
+						           Classes="Neutral"
+						           Classes.Bad="{Binding HasModulesOtherGame}" />
+						<TextBlock Grid.Row="0"
+						           Grid.Column="1"
+						           Text="{Binding ModulesOtherGame.Count, StringFormat='{}{0,5}'}"
+						           Classes="Neutral"
+						           Classes.Bad="{Binding HasModulesOtherGame}" />
+
+						<TextBlock Grid.Row="1"
+						           Grid.Column="0"
+						           Text="HEDR v????:"
+						           Classes="Neutral"
+						           Classes.Bad="{Binding HasModulesUnknown}" />
+						<TextBlock Grid.Row="1"
+						           Grid.Column="1"
+						           Text="{Binding ModulesUnknown.Count, StringFormat='{}{0,5}'}"
+						           Classes="Neutral"
+						           Classes.Bad="{Binding HasModulesUnknown}" />
+					</Grid>
+				</StackPanel>
 			</StackPanel>
 		</ctrl:GroupBox>
 

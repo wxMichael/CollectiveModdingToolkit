@@ -30,6 +30,10 @@ namespace CollectiveModdingToolkit.Models.Games;
 ///     A separate game (own exe, user data folder, or plugin format) gets its own definition;
 ///     <see cref="Family" /> groups games that share rules.
 /// </summary>
+/// <param name="ModuleVersions">The module (HEDR) versions the game accepts, such as <c>1.00</c>.</param>
+/// <param name="ModuleVersionNotes">
+///     Lines of <c>RichText</c> markup about the game's module versions, for the Overview's tooltip.
+/// </param>
 public sealed record GameDefinition(
 	string Id,
 	string Name,
@@ -42,7 +46,9 @@ public sealed record GameDefinition(
 	string? CccFile,
 	GameStoreIds? Stores = null,
 	IReadOnlyList<string>? Features = null,
-	ModuleSupport? Modules = null);
+	ModuleSupport? Modules = null,
+	IReadOnlyList<string>? ModuleVersions = null,
+	IReadOnlyList<string>? ModuleVersionNotes = null);
 
 /// <summary>How a game handles a kind of module (Light/ESL or Medium/ESH).</summary>
 public static class ModuleSupportKind
@@ -161,6 +167,9 @@ public sealed class GameProfile
 	public IReadOnlyList<string> RequiredGameVersions => Variant?.RequiredGameVersions ?? [];
 
 	public string? CccFile => Definition.CccFile;
+
+	/// <summary>The module (HEDR) versions the game accepts.</summary>
+	public IReadOnlyList<string> ModuleVersions => Definition.ModuleVersions ?? [];
 
 	/// <summary>Support for Light (ESL) modules. Games that don't say otherwise don't have them.</summary>
 	public ModuleTypeSupport LightModules => Definition.Modules?.Light ?? new ModuleTypeSupport();

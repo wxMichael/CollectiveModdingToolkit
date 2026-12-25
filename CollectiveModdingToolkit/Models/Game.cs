@@ -21,6 +21,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -37,6 +38,10 @@ namespace CollectiveModdingToolkit.Models;
 public partial class Game : ObservableObject
 {
 	private const int BaseModulesFull = 255;
+
+	/// <summary>Limit for each archive type when a mod raises it.</summary>
+	public const int ModdedMaxArchives = 65535;
+
 	private static readonly string[] DefaultBA2Suffixes = ["main", "textures", "voices_en"];
 
 	private static readonly string[] ModuleExtensions = [".esm", ".esl", ".esp"];
@@ -170,8 +175,13 @@ public partial class Game : ObservableObject
 
 	public SortedSet<string> ModulesCCC { get; } = new(StringComparer.OrdinalIgnoreCase);
 	public SortedSet<string> ModulesEnabled { get; } = new(StringComparer.OrdinalIgnoreCase);
-	public SortedSet<string> Modules095 { get; } = new(StringComparer.OrdinalIgnoreCase);
-	public SortedSet<string> Modules100 { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>The modules of each header version the game accepts, newest version first.</summary>
+	public IReadOnlyList<ModuleVersionGroup> ModuleVersionGroups { get; private set; } = [];
+
+	/// <summary>Modules with a header version that only other games accept.</summary>
+	public SortedSet<string> ModulesOtherGame { get; } = new(StringComparer.OrdinalIgnoreCase);
+
 	public SortedSet<string> ModulesFull { get; } = new(StringComparer.OrdinalIgnoreCase);
 	public SortedSet<string> ModulesMedium { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -183,7 +193,10 @@ public partial class Game : ObservableObject
 
 	public SortedSet<string> ModulesLight { get; } = new(StringComparer.OrdinalIgnoreCase);
 	public SortedSet<string> ModulesUnreadable { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>Modules with a header version no known game accepts.</summary>
 	public SortedSet<string> ModulesUnknown { get; } = new(StringComparer.OrdinalIgnoreCase);
+
 	public SortedSet<string> DLLsUnreadable { get; } = new(StringComparer.OrdinalIgnoreCase);
 
 	// TODO: remove .DownGrade and just have IsDG?
@@ -200,6 +213,7 @@ public partial class Game : ObservableObject
 	public StatusLevel TotalModulesStatus => Status.ForLimit(TotalModules, TotalModulesMax);
 
 	public bool HasModulesUnreadable => ModulesUnreadable.Count > 0;
+	public bool HasModulesOtherGame => ModulesOtherGame.Count > 0;
 	public bool HasModulesUnknown => ModulesUnknown.Count > 0;
 
 	public StatusLevel ArchivesGeneralStatus => Status.ForLimit(ArchivesGeneral.Count, MaxArchivesGeneral);
@@ -219,11 +233,9 @@ public partial class Game : ObservableObject
 
 	public int MaxArchivesTexture => ArchiveLimitMod != null ? ModdedMaxArchives : IsAE ? 1023 : 255;
 
-	/// <summary>Limit for each archive type when a mod raises it.</summary>
-	public const int ModdedMaxArchives = 65535;
-
 	/// <summary>Name of the enabled mod that raises the archive limits, or null if none does.</summary>
-	public string? ArchiveLimitMod { get; private set; }
+	public string? ArchiveLimitMod { get; }
+
 	public int TotalArchivesMax => MaxArchivesGeneral + MaxArchivesTexture;
 
 	/// <summary>Light and Medium modules each reserve one Full load order slot.</summary>
@@ -248,12 +260,36 @@ public partial class Game : ObservableObject
 	internal IEnumerable<ISettingsFile> SettingsFiles =>
 		(Config?.Layers ?? []).Concat(Prefs?.Layers ?? []);
 
+	/// <summary>Markup explaining the header version counts.</summary>
+	public string ModuleVersionTip
+	{
+		get
+		{
+			List<string> lines = [.. Profile.Definition.ModuleVersionNotes ?? []];
+			if (lines.Count > 0) lines.Add(string.Empty);
+			lines.Add($"{Profile.Definition.Name} supports only {ModuleVersionList("[b]", "[/b]")}.");
+			lines.Add("[b]Other Game:[/b] Modules of a version used by a different game.");
+			lines.Add("[b]HEDR v????:[/b] Modules of a version no known game uses.");
+			return string.Join('\n', lines);
+		}
+	}
+
 	/// <summary>
 	///     One game INI on its own, without the layers above it.
 	///     Null if it doesn't exist or wasn't read.
 	/// </summary>
 	internal IniFile? GetGameIni(string fileName) =>
 		Config?.GetLayer(fileName) ?? Prefs?.GetLayer(fileName);
+
+	/// <summary>The accepted versions as text, such as "0.95 and 1.00".</summary>
+	private string ModuleVersionList(string before = "", string after = "")
+	{
+		string[] versions = [.. Profile.ModuleVersions.Select(v => $"{before}{v}{after}")];
+		var comma = versions.Length > 2 ? "," : string.Empty;
+		return versions.Length > 1
+			? $"{string.Join(", ", versions[..^1])}{comma} and {versions[^1]}"
+			: string.Concat(versions);
+	}
 
 	/// <summary>Whether a plugin (or archive base name) is listed in Fallout4.ccc.</summary>
 	internal bool IsCreationClubName(string name) =>
@@ -478,7 +514,8 @@ public partial class Game : ObservableObject
 	/// </summary>
 	private string? FindArchiveLimitMod()
 	{
-		if (DllsWinning.ContainsKey("Addictol.dll") && PatchEnabled("Addictol.toml", "bArchiveLimits")) return "Addictol";
+		if (DllsWinning.ContainsKey("Addictol.dll") && PatchEnabled("Addictol.toml", "bArchiveLimits"))
+			return "Addictol";
 		if (DllsWinning.ContainsKey("Daytripper4.dll") && PatchEnabled("Daytripper4.toml", "ExtendedArchiveLimit"))
 			return "Daytripper 4";
 		return null;
@@ -513,8 +550,13 @@ public partial class Game : ObservableObject
 		ModulesMedium.Clear();
 		ModulesMediumAsFull.Clear();
 		ModulesLight.Clear();
-		Modules100.Clear();
-		Modules095.Clear();
+		ModulesOtherGame.Clear();
+		ModuleVersionGroups =
+		[
+			.. Profile.ModuleVersions
+				.OrderByDescending(static v => double.Parse(v, CultureInfo.InvariantCulture))
+				.Select(static v => new ModuleVersionGroup(v)),
+		];
 
 		LightModulesEnabled = IsModuleTypeEnabled(Profile.LightModules, out _);
 		MediumModulesEnabled = IsModuleTypeEnabled(Profile.MediumModules, out var mediumModFound);
@@ -531,18 +573,13 @@ public partial class Game : ObservableObject
 				continue;
 			}
 
-			switch (module.HEDRVersion)
-			{
-				case 1:
-					Modules100.Add(moduleName);
-					break;
-				case 0.95:
-					Modules095.Add(moduleName);
-					break;
-				default:
-					ModulesUnknown.Add(moduleName);
-					break;
-			}
+			if (ModuleVersionGroups.FirstOrDefault(g => ModuleVersions.Matches(g.Version, module.HEDRVersion)) is
+			    { } group)
+				group.Modules.Add(moduleName);
+			else if (ModuleVersions.GamesUsing(module.HEDRVersion).Any())
+				ModulesOtherGame.Add(moduleName);
+			else
+				ModulesUnknown.Add(moduleName);
 
 			// Each module is in exactly one list. A module flagged as a type the game can't load is loaded as Full.
 			// One flagged as both Light and Medium is undefined; Light wins (and is reported elsewhere).
@@ -778,4 +815,12 @@ public partial class Game : ObservableObject
 			}
 		}
 	}
+}
+
+/// <summary>The enabled modules with one of the header versions the game accepts.</summary>
+public sealed class ModuleVersionGroup(string version)
+{
+	public string Version { get; } = version;
+	public string Label => $"HEDR v{Version}:";
+	public SortedSet<string> Modules { get; } = new(StringComparer.OrdinalIgnoreCase);
 }
