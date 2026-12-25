@@ -215,8 +215,7 @@ internal static class StringTableChecker
 		var used = name.Language.Equals(gameLanguage, StringComparison.OrdinalIgnoreCase);
 		var severity = missing.Length > 0 ? used ? Error : Warning : Severity.NoImpact;
 
-		List<string> items = [];
-		items.AddRange(missing.Take(MaxItems).Select(static id => $"Missing  0x{id:X8}"));
+		List<string> items = [.. missing.Take(MaxItems).Select(static id => $"Missing  0x{id:X8}")];
 		if (missing.Length > MaxItems) items.Add($"... and {missing.Length - MaxItems:N0} more missing");
 		items.AddRange(extra.Take(MaxItems).Select(static id => $"Extra    0x{id:X8}"));
 		if (extra.Length > MaxItems) items.Add($"... and {extra.Length - MaxItems:N0} more extra");

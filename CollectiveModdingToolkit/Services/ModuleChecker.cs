@@ -445,10 +445,4 @@ public static class ModuleChecker
 		IReadOnlyList<IObjectPropertyGetter>? Properties,
 		IReadOnlyList<IScriptEntryGetter> Scripts,
 		bool ScriptUnverifiable);
-
-	/// <summary>One way a workshop object can be set up wrong.</summary>
-	private sealed record WorkshopObjectRule(
-		ProblemType Type,
-		string Description,
-		Func<WorkshopObject, bool> IsBroken);
 }

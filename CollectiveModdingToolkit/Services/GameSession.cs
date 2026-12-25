@@ -167,33 +167,6 @@ public sealed partial class GameSession : ObservableObject
 		}
 	}
 
-	/// <summary>
-	///     When the chosen game has no install, looks for another game that does. Returns the original (empty) result
-	///     if none is found.
-	/// </summary>
-	private static (IModManager Manager, Game? Game, IReadOnlyList<GameInstall> Installs, string Name, string? Variant,
-		string? InstallPath) FindOtherGame(
-			(IModManager Manager, Game? Game, IReadOnlyList<GameInstall> Installs) failed,
-			string name)
-	{
-		foreach (var other in GameCatalog.Games.Where(g => !g.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-		{
-			var path = InstallFinder.Find(other).FirstOrDefault()?.Path ??
-			           AppSettings.Current.CustomInstalls
-				           .FirstOrDefault(c => c.Game.Equals(other.Name, StringComparison.OrdinalIgnoreCase) &&
-				                                InstallFinder.IsInstall(other, c.Path))?.Path;
-			if (path == null) continue;
-
-			var result = CreateGame(other.Name, null, path);
-			if (result.Game == null) continue;
-
-			Log.Info($"Session: {name} wasn't found, so {other.Name} at {path} was loaded instead");
-			return (result.Manager, result.Game, result.Installs, other.Name, null, path);
-		}
-
-		return (failed.Manager, null, failed.Installs, name, AppSettings.Current.GameVariant, null);
-	}
-
 	private static Task<Computer> GetSharedComputer()
 	{
 		lock (ComputerLock)
