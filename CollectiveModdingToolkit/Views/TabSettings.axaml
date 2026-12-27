@@ -280,7 +280,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 							<ctrl:SettingOption Header="Problem Overrides"
 							                    IsChecked="{Binding Settings.ScanProblemOverrides}"
-							                    Description="Check for overrides that typically cause issues, such as outdated F4SE script files or loose AnimTextData folders." />
+							                    Description="Check for overrides that typically cause issues, such as F4SE script files or a main menu mod for another game version." />
 
 							<ctrl:SettingOption Header="Wrong File Formats"
 							                    IsChecked="{Binding Settings.ScanWrongFormat}"
@@ -502,7 +502,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 					<ctrl:SettingOption Header="Problem Overrides"
 					                    IsChecked="{Binding Settings.ScanProblemOverrides}"
-					                    Description="Check for overrides that typically cause issues, such as outdated F4SE script files or loose AnimTextData folders." />
+					                    Description="Check for overrides that typically cause issues, such as F4SE script files or a main menu mod for another game version." />
 
 					<ctrl:SettingOption Header="Wrong File Formats"
 					                    IsChecked="{Binding Settings.ScanWrongFormat}"

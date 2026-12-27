@@ -72,6 +72,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 	{
 		ProblemType.Unknown, ProblemType.ScanError, ProblemType.UnexpectedFormat, ProblemType.JunkFile,
 		ProblemType.LoosePrevis, ProblemType.AnimTextDataFolder, ProblemType.F4SEOverride,
+		ProblemType.MainMenuVersion,
 		ProblemType.RaceSubgraphs, ProblemType.IncompatibleMod, ProblemType.BadModFile,
 		ProblemType.WrongVersion, ProblemType.LimitExceeded, ProblemType.NoModManager,
 		ProblemType.UnknownGameVersion, ProblemType.FileNotFound, ProblemType.Configuration,

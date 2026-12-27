@@ -107,6 +107,7 @@ public enum ProblemType
 	StringTableEncoding,
 	StringTableMismatch,
 	StringTableCopy,
+	MainMenuVersion,
 }
 
 /// <summary>What kind of fix a problem suggests. The text itself is in <see cref="ProblemInfo.Solution" />.</summary>
@@ -411,6 +412,7 @@ public class ProblemInfo : ObservableObject
 			ProblemType.StringTableEncoding => "Wrong String Encoding",
 			ProblemType.StringTableMismatch => "Strings Differ From Game",
 			ProblemType.StringTableCopy => "Untranslated Strings",
+			ProblemType.MainMenuVersion => "Main Menu Version Mismatch",
 			_ => "Problem",
 		};
 	}
