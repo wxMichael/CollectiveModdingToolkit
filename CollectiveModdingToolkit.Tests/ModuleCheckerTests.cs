@@ -70,6 +70,8 @@ public class ModuleCheckerTests
 			{
 				// Control has no known issues
 				Assert.DoesNotContain($"{fixture}_Control", item);
+				// Nothing creates this one, so it can't be placed in a workshop
+				Assert.DoesNotContain($"{fixture}_Unbuildable", item);
 
 				// FULL - Name is the expected ProblemType for the fixture object
 				// 'WorkshopObjectTest_1 "ModuleInvalidWorkshopObject" [FURN:01000801]'
@@ -81,5 +83,7 @@ public class ModuleCheckerTests
 
 		// Each broken object is expected to be flagged exactly once.
 		Assert.Distinct(flagged);
+		// Created directly (1), through a nested FormList (2), and through the outer FormList (3)
+		Assert.Equal([$"{fixture}_1", $"{fixture}_2", $"{fixture}_3"], flagged.Order());
 	}
 }

@@ -314,7 +314,7 @@ public static partial class Scanner
 		using var context = ModuleCheckContext.Create(game, token);
 
 		List<(int Count, string Name, string? Mod)> raceModules = [];
-		var moduleCount = Math.Max(1, game.ModulesLoadOrder.Count());
+		var moduleCount = Math.Max(1, game.ModulesLoadOrder.Count);
 		foreach (var (moduleIndex, name) in game.ModulesLoadOrder.Index())
 		{
 			token.ThrowIfCancellationRequested();
@@ -615,7 +615,8 @@ public static partial class Scanner
 			// Only tables directly in Data\Strings are loaded. Other files in the folder aren't checked.
 			if (root == "strings")
 			{
-				if (options.StringIssues && dirs.Length == 1 && StringTableName.TryGetKind(Path.GetExtension(fileName), out var tableKind))
+				if (options.StringIssues && dirs.Length == 1 &&
+				    StringTableName.TryGetKind(Path.GetExtension(fileName), out var tableKind))
 					CheckStringTable(c, entry, fileName, tableKind, inner);
 
 				return;

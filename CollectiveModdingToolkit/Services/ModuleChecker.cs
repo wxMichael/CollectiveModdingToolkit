@@ -55,6 +55,7 @@ public sealed class ModuleCheckContext : IDisposable
 	private readonly List<IFallout4ModGetter> _loaded = [];
 	private readonly Dictionary<string, IFallout4ModGetter> _mods = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<string, int> _order = new(StringComparer.OrdinalIgnoreCase);
+	private HashSet<FormKey>? _buildable;
 	private Dictionary<string, (int Index, bool IsLight)>? _slots;
 
 	private ModuleCheckContext(IReadOnlyDictionary<string, Module> modules)
@@ -148,6 +149,52 @@ public sealed class ModuleCheckContext : IDisposable
 		}
 
 		return slots;
+	}
+
+	/// <summary>
+	///     Whether any constructible object creates the record, either directly or through (nested) FormLists.
+	/// </summary>
+	public bool IsBuildable(FormKey formKey) => (_buildable ??= FindBuildable()).Contains(formKey);
+
+	/// <summary>
+	///     Everything the winning constructible objects create. FormLists are included along with their contents.
+	/// </summary>
+	private HashSet<FormKey> FindBuildable()
+	{
+		Stack<FormKey> pending = [];
+		HashSet<FormKey> recipes = [];
+
+		// Last loaded first, so only each recipe's winning override counts.
+		// Could potentially cause false hits or misses due to changes from other mods.
+		for (var i = _loaded.Count - 1; i >= 0; i--)
+			try
+			{
+				foreach (var recipe in _loaded[i].ConstructibleObjects)
+					if (recipes.Add(recipe.FormKey) && !recipe.IsDeleted && !recipe.CreatedObject.IsNull)
+						pending.Push(recipe.CreatedObject.FormKey);
+			}
+			catch (Exception e)
+			{
+				Log.Error($"ModuleChecker: could not read constructible objects of {_loaded[i].ModKey.FileName}", e);
+			}
+
+		HashSet<FormKey> buildable = [];
+		while (pending.TryPop(out var formKey))
+		{
+			if (!buildable.Add(formKey)) continue;
+
+			try
+			{
+				if (!LinkCache.TryResolve<IFormListGetter>(formKey, out var list)) continue;
+				foreach (var item in list.Items) pending.Push(item.FormKey);
+			}
+			catch (Exception e)
+			{
+				Log.Error($"ModuleChecker: could not read FormList {formKey}", e);
+			}
+		}
+
+		return buildable;
 	}
 
 	/// <summary>Resolves a link to an NPC. Fails for unresolvable links and non-NPC targets, such as leveled NPCs.</summary>
@@ -367,8 +414,10 @@ public static class ModuleChecker
 			    !HasWorkshopProperty(context, workshopObject.Properties) ||
 			    workshopObject.ScriptUnverifiable) return;
 
-			if (workshopObject.Scripts.Count == 0 || !workshopObject.Scripts.Any(LinksWorkshopParent))
-				found.Add(Describe(context, record, record.FormKey.ModKey != modKey));
+			if (workshopObject.Scripts.Any(LinksWorkshopParent)) return;
+			if (!context.IsBuildable(record.FormKey)) return;
+
+			found.Add(Describe(context, record, record.FormKey.ModKey != modKey));
 		}
 	}
 
