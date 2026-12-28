@@ -108,6 +108,7 @@ public enum ProblemType
 	StringTableMismatch,
 	StringTableCopy,
 	MainMenuVersion,
+	MissingFont,
 }
 
 /// <summary>What kind of fix a problem suggests. The text itself is in <see cref="ProblemInfo.Solution" />.</summary>
@@ -413,6 +414,7 @@ public class ProblemInfo : ObservableObject
 			ProblemType.StringTableMismatch => "Strings Differ From Game",
 			ProblemType.StringTableCopy => "Untranslated Strings",
 			ProblemType.MainMenuVersion => "Main Menu Version Mismatch",
+			ProblemType.MissingFont => "Missing Fonts",
 			_ => "Problem",
 		};
 	}

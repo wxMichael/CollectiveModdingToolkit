@@ -484,7 +484,12 @@ public static partial class Scanner
 			walk.Finish(entryBytes);
 		}
 
-		if (options.ProblemOverrides) CheckMainMenu(context);
+		if (options.ProblemOverrides)
+		{
+			CheckMainMenu(context);
+			CheckFonts(context);
+		}
+
 		if (options.ModSettings) CheckModSettings(context);
 		progress.Report(new Progress(100));
 	}
