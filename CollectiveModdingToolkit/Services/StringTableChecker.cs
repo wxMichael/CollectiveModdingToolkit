@@ -111,6 +111,9 @@ internal static class StringTableChecker
 	/// <summary>Largest table that's read. Fallout 4's biggest is about 10 MB.</summary>
 	public const long MaxSize = 256L * 1024 * 1024;
 
+	/// <summary>Smallest table that's read. 8 bytes is an empty table.</summary>
+	public const long MinSize = 9L;
+
 	/// <summary>Checks a table's bytes.</summary>
 	/// <param name="name">Its file name's parts, or null if the name isn't <c>Plugin_Language.EXT</c>.</param>
 	/// <param name="kind">Its type, from the extension.</param>

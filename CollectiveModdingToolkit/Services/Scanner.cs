@@ -909,7 +909,7 @@ public static partial class Scanner
 		try
 		{
 			var length = inner?.UnpackedSize ?? new FileInfo(path).Length;
-			if (length > StringTableChecker.MaxSize) return;
+			if (length is < StringTableChecker.MinSize or > StringTableChecker.MaxSize) return;
 
 			data = inner == null ? File.ReadAllBytes(path) : Ba2Reader.ReadStart(path, inner, (int)length);
 			if (data.Length != length)
