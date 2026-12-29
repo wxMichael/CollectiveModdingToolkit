@@ -256,6 +256,26 @@ public class PluginStructureTests
 				partialForm: true));
 	}
 
+	/// <summary>xEdit reports missing integers and form IDs in an empty subrecord, but not missing floats.</summary>
+	[Theory]
+	[InlineData("LVLI", "LVLO", 8)]
+	[InlineData("REFR", "XLOC", 9)]
+	[InlineData("LGTM", "DALC", 24)]
+	[InlineData("REFR", "XBSD", 0)]
+	[InlineData("RACE", "PHWT", 0)]
+	public void EmptySubrecordsAreReportedAsXEditDoes(string type, string signature, int size)
+	{
+		var subrecords = new[] { new RecordType(signature) };
+
+		var message = Fallout4StructureRules.Instance.Records[new RecordType(type)]
+			.Check(subrecords, empty: new HashSet<int> { 0 });
+
+		if (size == 0)
+			Assert.DoesNotContain($"empty {signature}", message ?? "");
+		else
+			Assert.Contains($"empty {signature}, expected {size} bytes of data", message);
+	}
+
 	private static byte[] Compressed(params byte[][] subrecords)
 	{
 		var body = subrecords.SelectMany(static s => s).ToArray();

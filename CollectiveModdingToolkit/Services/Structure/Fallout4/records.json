@@ -12,7 +12,7 @@
 			{"type":"subrecord","signatures":["XRGD"]},
 			{"type":"subrecord","signatures":["XRGB"],"size":12}
 		]},
-		{"type":"subrecord","signatures":["XLOC"]},
+		{"type":"subrecord","signatures":["XLOC"],"size":9},
 		{"type":"array","element":{"type":"subrecord","signatures":["XLTW"],"size":4}},
 		{"type":"array","element":{"type":"subrecord","signatures":["XPWR"],"size":4}},
 		{"type":"struct","members":[
@@ -1637,7 +1637,7 @@
 	"LGTM":{"name":"Lighting Template","members":[
 		{"partial":true,"type":"subrecord","signatures":["EDID"]},
 		{"required":true,"type":"subrecord","signatures":["DATA"]},
-		{"required":true,"type":"subrecord","signatures":["DALC"]},
+		{"required":true,"type":"subrecord","signatures":["DALC"],"size":24},
 		{"type":"subrecord","signatures":["WGDR"],"size":4}
 	]},
 	"MUSC":{"name":"Music Type","members":[
@@ -3160,7 +3160,7 @@
 		{"type":"subrecord","signatures":["XLCM"],"size":4},
 		{"type":"subrecord","signatures":["XLCN"],"size":4},
 		{"type":"subrecord","signatures":["XTRI"],"size":4},
-		{"type":"subrecord","signatures":["XLOC"]},
+		{"type":"subrecord","signatures":["XLOC"],"size":9},
 		{"type":"subrecord","signatures":["XEZN"],"size":4},
 		{"type":"subrecord","signatures":["XNDP"],"size":8},
 		{"type":"subrecord","signatures":["XLRL"],"size":4},
@@ -3765,10 +3765,10 @@
 		{"required":true,"type":"subrecord","signatures":["IMSP"]},
 		{"required":true,"type":"subrecord","signatures":["WGDR"],"size":32},
 		{"required":true,"type":"struct","members":[
-			{"required":true,"type":"subrecord","signatures":["DALC"]},
-			{"required":true,"type":"subrecord","signatures":["DALC"]},
-			{"required":true,"type":"subrecord","signatures":["DALC"]},
-			{"required":true,"type":"subrecord","signatures":["DALC"]},
+			{"required":true,"type":"subrecord","signatures":["DALC"],"size":24},
+			{"required":true,"type":"subrecord","signatures":["DALC"],"size":24},
+			{"required":true,"type":"subrecord","signatures":["DALC"],"size":24},
+			{"required":true,"type":"subrecord","signatures":["DALC"],"size":24},
 			{"required":true,"type":"subrecord","signatures":["DALC"]},
 			{"required":true,"type":"subrecord","signatures":["DALC"]},
 			{"required":true,"type":"subrecord","signatures":["DALC"]},
