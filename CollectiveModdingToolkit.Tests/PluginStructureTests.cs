@@ -134,11 +134,11 @@ public class PluginStructureTests
 	[Fact]
 	public void TheHeaderIsChecked()
 	{
-		using var stream = new MemoryStream(Header("HEDR CNAM INTV"));
+		using var stream = new MemoryStream(Header("HEDR INTV"));
 
 		var problem = Assert.Single(PluginStructure.Check(stream, Fallout4StructureRules.Instance).Records);
 
-		Assert.Equal("missing required INCC", problem.Message);
+		Assert.Equal("missing required CNAM", problem.Message);
 	}
 
 	[Fact]
