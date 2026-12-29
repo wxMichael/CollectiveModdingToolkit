@@ -64,9 +64,9 @@ public static partial class Scanner
 		var gameVersion = c.Game.IsOG ? GameVersion.OldGen : c.Game.GameVersion;
 
 		var summary = isGameFile
-			? $"The main menu from the base game's archive is from [warning]{buildName}[/warning], but your game is {gameVersion}. "
+			? $"The main menu from the base game's archive is from [warning]{buildName}[/warning], but your game is [accent]{gameVersion}[/accent]. "
 			  + $"{InterfaceArchive} doesn't match your game's exe, which can happen when downgrading or using a mod which replaces base game archives."
-			: $"This main menu was made from the one in [warning]{buildName}[/warning], but your game is {gameVersion}.";
+			: $"This main menu was made from the one in [warning]{buildName}[/warning], but your game is [accent]{gameVersion}[/accent].";
 		var solution = isGameFile
 			? $"Either use the [accent]{InterfaceArchive}[/accent] from [accent]{gameVersion}[/accent], update any mod you have replacing it, or override it with interface files for your game's version."
 			: $"Either install a version of this mod made for [accent]{gameVersion}[/accent], override its main menu file with one for that version, or remove it.";

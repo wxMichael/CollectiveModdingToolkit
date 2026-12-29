@@ -216,13 +216,13 @@ public static class MaterialChecker
 
 		if (lines.Count > 0)
 			issues.Add(new MaterialIssue(ProblemType.MaterialOptionMismatch, Warning, string.Join('\n', lines),
-				"[accent]Tell the mod author[/accent], or fix it in the Materials tab by either setting the texture or toggling the option."));
+				"[accent]Report it[/accent] to the mod author, or [accent]open it in the Materials tab[/accent] and either set the texture or toggle the option."));
 
 		// Glow maps need Environment Mapping off, and cubemaps need it on.
 		if (IsOptionEnabled(material, "bGlowmap") && IsOptionEnabled(material, "bEnvironmentMapping"))
 			issues.Add(new MaterialIssue(ProblemType.MaterialOptionConflict, Error,
 				"[b]Glowmap[/b] and [b]Environment Mapping[/b] are both [bad]enabled[/bad]. Glow maps need Environment Mapping [accent]off[/accent].",
-				"[accent]Report it[/accent] to the mod author, or open it in the Materials tab and [accent]disable Environment Mapping[/accent] (or Glowmap)."));
+				"[accent]Report it[/accent] to the mod author, or [accent]open it in the Materials tab[/accent] and [accent]disable Environment Mapping[/accent] (or Glowmap). The saved file must have the same path and name."));
 	}
 
 	private static bool IsOptionEnabled(MaterialFile material, string key) =>
@@ -244,7 +244,7 @@ public static class MaterialChecker
 
 		issues.Add(new MaterialIssue(ProblemType.MaterialBlendNoDecal, Error,
 			$"This material uses [accent]alpha blending[/accent] ([b]{material.AlphaBlendMode}[/b]) but [bad]Decal isn't checked[/bad]. The mesh will be [bad]invisible[/bad] in-game.",
-			"[accent]Report it[/accent] to the mod author, or open it in the Materials tab and [accent]enable Decal[/accent] (or set Alpha Blend Mode to None)."));
+			"[accent]Report it[/accent] to the mod author, or [accent]open it in the Materials tab[/accent] and [accent]enable Decal[/accent] (or set Alpha Blend Mode to None). The saved file must have the same path and name."));
 	}
 
 	private static bool HasProperSibling(string relative, Func<string, bool> exists)
@@ -258,13 +258,13 @@ public static class MaterialChecker
 	private static MaterialIssue JsonIssue(string ext) =>
 		new(ProblemType.MaterialJson, Error,
 			$"This [b]{ext}[/b] file contains [accent]JSON text[/accent] instead of the binary material format. Fallout 4 [bad]can't load it[/bad]. The mesh will be invisible or the game may crash.",
-			"[accent]Open it in the Materials tab and save it[/accent] to convert it to a binary material. The file extension doesn't matter; the game reads the material from its contents, not its name.");
+			"[accent]Report it[/accent] to the mod author, or [accent]open it in the Materials tab and save it[/accent] to convert it to a binary material. The saved file must have the same path and name.");
 
 	// Tested in-game; version 3 makes the mesh invisible, and versions 10 and 20 crash the game.
 	private static MaterialIssue WrongVersionIssue(uint? version) =>
 		new(ProblemType.MaterialWrongVersion, Error,
 			$"This material is [bad]version {version}[/bad], which is for [accent]Fallout 76 (or a newer game)[/accent]. Fallout 4 only supports versions up to [accent]{MaterialFile.MaxFallout4Version}[/accent], and will show an invisible mesh or crash.",
-			"[accent]Convert it[/accent] to Fallout 4's format in the Materials tab, or [accent]report it[/accent] to the mod author.");
+			"[accent]Report it[/accent] to the mod author, or [accent]convert it[/accent] to Fallout 4's format in the Materials tab. The saved file must have the same path and name.");
 
 	private static void CheckExtension(List<MaterialIssue> issues, string ext, MaterialKind? kind)
 	{
@@ -276,7 +276,7 @@ public static class MaterialChecker
 			case ".bgem" when kind != MaterialKind.Bgem:
 				issues.Add(new MaterialIssue(ProblemType.MaterialWrongExtension, Error,
 					$"This file has a [bad]{ext}[/bad] extension but contains a [accent]{actual}[/accent]. The game picks how to read a material from its extension, so the mesh will be invisible or render incorrectly.",
-					$"[accent]Rename[/accent] it to [b]{correct}[/b] and make sure whatever uses it points to the new name."));
+					$"[accent]Report it[/accent] to the mod author, or [accent]rename[/accent] it to [b]{correct}[/b] and make sure whatever uses it points to the new name."));
 				break;
 			case ".json":
 				// Tested in-game; a BGSM named .json works. A .bgem name makes the game read a BGSM as an effect material,
@@ -285,10 +285,10 @@ public static class MaterialChecker
 				issues.Add(kind == MaterialKind.Bgsm
 					? new MaterialIssue(ProblemType.MaterialWrongExtension, Warning,
 						$"This file is named [warning].json[/warning] but contains a binary [accent]{actual}[/accent]. The game reads it anyway, but it's the wrong name.",
-						$"[accent]Rename[/accent] it to [b]{correct}[/b] and make sure whatever uses it points to the new name.")
+						$"[accent]Report it[/accent] to the mod author, or [accent]rename[/accent] it to [b]{correct}[/b] and make sure whatever uses it points to the new name.")
 					: new MaterialIssue(ProblemType.MaterialWrongExtension, Error,
 						$"This file is named [bad].json[/bad] but contains a binary [accent]{actual}[/accent], which the game won't read correctly under that name.",
-						$"[accent]Rename[/accent] it to [b]{correct}[/b] and make sure whatever uses it points to the new name."));
+						$"[accent]Report it[/accent] to the mod author, or [accent]rename[/accent] it to [b]{correct}[/b] and make sure whatever uses it points to the new name."));
 				break;
 		}
 	}

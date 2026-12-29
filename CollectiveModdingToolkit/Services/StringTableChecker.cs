@@ -170,7 +170,7 @@ internal static class StringTableChecker
 				issues.Add(new StringTableIssue(ProblemType.StringTableEncoding, Error,
 					$"[warning]{encoding.Legacy.Count:N0}[/warning] strings are [bad]not valid UTF-8[/bad]. The base game's {n.Language.ToUpperInvariant()} text is UTF-8. "
 					+ "If the strings are English they are likely just untranslated, but otherwise ANSI text may display incorrectly.",
-					"[accent]Re-export[/accent] the strings as [accent]UTF-8[/accent] (without a byte order mark).",
+					"If these are translated, [accent]re-export[/accent] the strings as [accent]UTF-8[/accent] (without a byte order mark).",
 					Cap(encoding.Legacy.Samples, encoding.Legacy.Count)));
 			else if (encoding.Utf8 > 0)
 				issues.Add(new StringTableIssue(ProblemType.StringTableEncoding, Warning,
