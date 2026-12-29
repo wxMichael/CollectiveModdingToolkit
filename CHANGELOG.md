@@ -18,6 +18,25 @@ Conventions:
 
 ## [Unreleased]
 
+### Added
+
+- Support for Fallout 4 Medium Masters via https://www.nexusmods.com/fallout4/mods/113060
+- Support for mod-increased archive limits (Addictol & Daytripper4)
+- Scanner: String Issues: Report invalid, outdated, or untranslated strings files
+- Scanner: Module Issues: Validate Fallout 4 plugin structure against xEdit's definitions
+- Scanner: Module Issues: Report Form IDs outside of valid ranges
+- Scanner: Problem Overrides: Report MainMenu.swf files made for a different game version
+- Scanner: Problem Overrides: Report missing fonts, caused by mismatched FontConfig.txt & fonts_en.swf
+- Scanner: Added a Give Feedback button linking to the Nexus page
+
+### Changed
+
+- Scanner: Module Issues: Only report invalid workshop objects if they can be built (via COBJ)
+
+### Fixed
+
+- Scanner: Mod Settings: Ignore imgui.ini, which has currently-unsupported syntax
+
 ## [6.0] - 2026-12-21
 
 ### Added
