@@ -347,7 +347,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 							        CommandParameter="https://www.nexusmods.com/site/mods/1597?tab=posts" />
 						</StackPanel>
 
-						<StackPanel>
+						<StackPanel Spacing="5">
 							<DropDownButton Content="Copy Details"
 							                Classes="Small"
 							                HorizontalAlignment="Stretch"
