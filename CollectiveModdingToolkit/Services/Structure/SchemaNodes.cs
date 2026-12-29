@@ -234,11 +234,12 @@ internal sealed class UnionNode : SchemaNode
 	public override void Match(SubrecordCursor cursor)
 	{
 		var signature = cursor.Current;
-		var member = _decided && cursor.Choice is { } type && type < _members.Length
+		// A subrecord the decided member can't take goes to whichever member can, as in xEdit.
+		var member = _decided && cursor.Choice is { } type &&
+		             type < _members.Length && _members[type].CanStart(signature)
 			? _members[type]
 			: _members.First(m => m.CanStart(signature));
 
-		// Consuming nothing leaves a subrecord of the wrong kind to be reported.
-		if (member.CanStart(signature)) member.Match(cursor);
+		member.Match(cursor);
 	}
 }

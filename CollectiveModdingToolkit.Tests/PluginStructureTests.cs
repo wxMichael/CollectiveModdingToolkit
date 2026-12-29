@@ -109,6 +109,8 @@ public class PluginStructureTests
 	[InlineData(0, "DATA DMAX DMIN HTID", 0)]
 	[InlineData(0, "DATA HTID DMAX", 1)]
 	[InlineData(6, "DATA HTID DMAX", 0)]
+	// xEdit takes a subrecord belonging to another type of action
+	[InlineData(1, "DATA DMAX", 0)]
 	public void SceneActionsFollowTheirType(int type, string subrecords, int problems)
 	{
 		var action = Subrecord("ANAM")[..8];
