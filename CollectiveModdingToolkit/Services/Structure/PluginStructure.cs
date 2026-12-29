@@ -30,6 +30,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -103,6 +104,7 @@ internal sealed class StructureReport
 internal sealed class PluginStructure
 {
 	private const int HeaderLength = 24;
+	private const uint CompressedFlag = 0x40000;
 
 	// Group types
 	private const int Top = 0;
@@ -394,9 +396,21 @@ internal sealed class PluginStructure
 		HashSet<int>? empty = null;
 		string? editorId = null;
 
+		var badChecksum = false;
+
 		try
 		{
-			var readable = record.IsCompressed ? record.Decompress(out _) : record;
+			var readable = record;
+			if (record.IsCompressed)
+				try
+				{
+					readable = record.Decompress(out _);
+				}
+				catch (Exception e) when (e is not OperationCanceledException)
+				{
+					readable = DecompressIgnoringChecksum(record);
+					badChecksum = true;
+				}
 
 			foreach (var subrecord in readable.EnumerateSubrecords())
 			{
@@ -438,6 +452,42 @@ internal sealed class PluginStructure
 				_rules.NotRequired(record.RecordType, groupType));
 		}
 
+		// xEdit warns about this and reads the record anyway.
+		if (badChecksum)
+			message = string.Join("; ", new[] { "compressed data doesn't match its checksum", message }
+				.Where(static m => m != null));
+
 		if (message != null) _report.Add(new RecordProblem(record.FormID.Raw, type, editorId, message));
+	}
+
+	/// <summary>
+	///     Reads compressed data whose only fault is its checksum: a valid zlib header, followed by data inflating to
+	///     exactly the stated size.
+	/// </summary>
+	private MajorRecordFrame DecompressIgnoringChecksum(MajorRecordFrame record)
+	{
+		const int sizeLength = 4, zlibHeaderLength = 2, checksumLength = 4;
+
+		var content = record.Content.Span;
+		if (content.Length < sizeLength + zlibHeaderLength + checksumLength ||
+		    (content[sizeLength] & 0x0F) != 8 ||
+		    BinaryPrimitives.ReadUInt16BigEndian(content[sizeLength..]) % 31 != 0 ||
+		    (content[sizeLength + 1] & 0x20) != 0)
+			throw new InvalidDataException("Not zlib data");
+
+		var length = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(content));
+		var data = new byte[checked(HeaderLength + length)];
+		record.HeaderData.Span[..HeaderLength].CopyTo(data);
+		BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(4), length);
+		var flags = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(8));
+		BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(8), flags & ~CompressedFlag);
+
+		using var deflate = new DeflateStream(
+			new MemoryStream(content[(sizeLength + zlibHeaderLength)..^checksumLength].ToArray()),
+			CompressionMode.Decompress);
+		deflate.ReadExactly(data.AsSpan(HeaderLength));
+		if (deflate.ReadByte() != -1) throw new InvalidDataException("Longer than its stated size");
+
+		return _rules.Meta.MajorRecord(data);
 	}
 }

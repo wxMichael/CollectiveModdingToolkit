@@ -22,6 +22,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using CollectiveModdingToolkit.Models.Games;
@@ -253,6 +254,38 @@ public class PluginStructureTests
 		Assert.Equal("a partial form, but contains DATA, FULL",
 			Schema().Check([new RecordType("EDID"), new RecordType("DATA"), new RecordType("FULL")],
 				partialForm: true));
+	}
+
+	private static byte[] Compressed(params byte[][] subrecords)
+	{
+		var body = subrecords.SelectMany(static s => s).ToArray();
+		using var packed = new MemoryStream();
+		using (var zlib = new ZLibStream(packed, CompressionLevel.Optimal, true))
+		{
+			zlib.Write(body);
+		}
+
+		var size = new byte[4];
+		BinaryPrimitives.WriteInt32LittleEndian(size, body.Length);
+		byte[] content = [.. size, .. packed.ToArray()];
+
+		var header = Record("KYWD")[..];
+		BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(4), content.Length);
+		BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(8), 0x40000);
+		return [.. header, .. content];
+	}
+
+	[Fact]
+	public void RecordsFailingOnlyTheirChecksumAreStillRead()
+	{
+		var record = Compressed(Subrecord("EDID"), Subrecord("CNAM"));
+		record[^1] ^= 0xFF;
+
+		Assert.Equal("compressed data doesn't match its checksum; missing required TNAM",
+			Assert.Single(Check(Group("KYWD", record)).Records).Message);
+
+		record[24 + 4] = 0; // No longer a zlib header
+		Assert.Equal("damaged compressed data", Assert.Single(Check(Group("KYWD", record)).Records).Message);
 	}
 
 	[Fact]
