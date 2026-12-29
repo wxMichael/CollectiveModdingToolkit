@@ -299,6 +299,10 @@ public static partial class Scanner
 			return;
 
 		if (entry.Relative.Contains("BaseNPCSwapper", StringComparison.OrdinalIgnoreCase)) return;
+		List<string> ignoredFiles = [
+			"imgui.ini",
+		];
+		if (ignoredFiles.Contains(fileName, StringComparer.OrdinalIgnoreCase)) return;
 
 		var path = GetSourcePath(c.Manager, entry);
 		if (ISettingsFile.Open(path) is { } file)
