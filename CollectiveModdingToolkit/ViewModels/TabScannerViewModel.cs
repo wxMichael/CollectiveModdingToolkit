@@ -51,7 +51,7 @@ public sealed record ScanRow(ProblemInfo Problem, string Secondary)
 	public StatusLevel Level => Problem.IsInfo ? StatusLevel.None : Problem.Level;
 }
 
-public partial class TabScannerViewModel : ViewModelBase
+public partial class TabScannerViewModel : LinksViewModel
 {
 	private readonly IClipboardService _clipboard;
 	private readonly IDialogService _dialogs;
@@ -73,7 +73,7 @@ public partial class TabScannerViewModel : ViewModelBase
 	/// <param name="dialogs">Shows dialogs.</param>
 	/// <param name="editMaterial">Opens a material file in the editor. Null hides the Edit button's effect.</param>
 	public TabScannerViewModel(GameSession session, IShellService shell, IClipboardService clipboard,
-		IDialogService dialogs, Action<string>? editMaterial = null)
+		IDialogService dialogs, Action<string>? editMaterial = null) : base(shell, clipboard)
 	{
 		_editMaterial = editMaterial;
 		_session = session;

@@ -329,61 +329,78 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 				        BorderBrush="{DynamicResource StrokeMidBrush}"
 				        BorderThickness="1,0,0,0"
 				        IsVisible="{Binding CurrentIssue, Converter={x:Static ObjectConverters.IsNotNull}}">
-					<StackPanel Spacing="5"
-					            Width="120">
 
-						<DropDownButton Content="Copy Details"
-						                Classes="Small"
-						                HorizontalAlignment="Stretch"
-						                IsEnabled="{Binding !!Issues.Count}">
-							<DropDownButton.Flyout>
-								<MenuFlyout>
-									<MenuItem Header="Copy as Plain Text"
-									          ToolTip.Tip="Copy details as unformatted text"
-									          Command="{Binding CopyDetailsCommand}" />
-									<MenuItem Header="Copy for Nexus Mods"
-									          ToolTip.Tip="Copy details as Nexus Mods BBCode"
-									          Command="{Binding CopyDetailsForNexusCommand}" />
-									<MenuItem Header="Copy for Discord"
-									          ToolTip.Tip="Copy details as Discord markdown"
-									          Command="{Binding CopyDetailsForDiscordCommand}" />
-								</MenuFlyout>
-							</DropDownButton.Flyout>
-						</DropDownButton>
+					<DockPanel VerticalSpacing="5"
+					           Width="120">
 
-						<Button Content="&#x1F4C2; Open Path"
-						        Classes="Small"
-						        HorizontalAlignment="Stretch"
-						        IsVisible="{Binding CurrentIssue.HasPath, FallbackValue=False}"
-						        Command="{Binding RevealIssueCommand}" />
+						<StackPanel DockPanel.Dock="Bottom">
+							<TextBlock Classes="Smaller"
+							           TextAlignment="Center">
+								Something incorrect?
+								<LineBreak />
+								Let me know!
+							</TextBlock>
+							<Button Content="Give Feedback"
+							        Classes="Small"
+							        HorizontalAlignment="Stretch"
+							        Command="{Binding OpenUrlCommand}"
+							        CommandParameter="https://www.nexusmods.com/site/mods/1597?tab=posts" />
+						</StackPanel>
 
-						<Button Content="Edit Material"
-						        Classes="Small"
-						        HorizontalAlignment="Stretch"
-						        IsVisible="{Binding CanEditCurrent}"
-						        Command="{Binding EditMaterialCommand}" />
+						<StackPanel>
+							<DropDownButton Content="Copy Details"
+							                Classes="Small"
+							                HorizontalAlignment="Stretch"
+							                IsEnabled="{Binding !!Issues.Count}">
+								<DropDownButton.Flyout>
+									<MenuFlyout>
+										<MenuItem Header="Copy as Plain Text"
+										          ToolTip.Tip="Copy details as unformatted text"
+										          Command="{Binding CopyDetailsCommand}" />
+										<MenuItem Header="Copy for Nexus Mods"
+										          ToolTip.Tip="Copy details as Nexus Mods BBCode"
+										          Command="{Binding CopyDetailsForNexusCommand}" />
+										<MenuItem Header="Copy for Discord"
+										          ToolTip.Tip="Copy details as Discord markdown"
+										          Command="{Binding CopyDetailsForDiscordCommand}" />
+									</MenuFlyout>
+								</DropDownButton.Flyout>
+							</DropDownButton>
 
-						<Button Content="View Texture"
-						        Classes="Small"
-						        HorizontalAlignment="Stretch"
-						        IsVisible="{Binding CanViewTexture}"
-						        Command="{Binding ViewTextureCommand}" />
+							<Button Content="&#x1F4C2; Open Path"
+							        Classes="Small"
+							        HorizontalAlignment="Stretch"
+							        IsVisible="{Binding CurrentIssue.HasPath, FallbackValue=False}"
+							        Command="{Binding RevealIssueCommand}" />
 
-						<Button Content="{Binding CurrentIssue.ItemListLabel, FallbackValue=File List}"
-						        Classes="Small"
-						        HorizontalAlignment="Stretch"
-						        IsVisible="{Binding CurrentIssue.ItemList, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
-						        Command="{Binding ShowItemListCommand}" />
+							<Button Content="Edit Material"
+							        Classes="Small"
+							        HorizontalAlignment="Stretch"
+							        IsVisible="{Binding CanEditCurrent}"
+							        Command="{Binding EditMaterialCommand}" />
 
-						<!-- ReSharper disable once Xaml.StyleClassNotFound -->
-						<Button Content="Apply Fix"
-						        Classes="Small Secondary"
-						        HorizontalAlignment="Stretch"
-						        ToolTip.Tip="{Binding FixTooltip}"
-						        IsVisible="{Binding CanApplyFix}"
-						        Command="{Binding ApplyFixCommand}" />
+							<Button Content="View Texture"
+							        Classes="Small"
+							        HorizontalAlignment="Stretch"
+							        IsVisible="{Binding CanViewTexture}"
+							        Command="{Binding ViewTextureCommand}" />
 
-					</StackPanel>
+							<Button Content="{Binding CurrentIssue.ItemListLabel, FallbackValue=File List}"
+							        Classes="Small"
+							        HorizontalAlignment="Stretch"
+							        IsVisible="{Binding CurrentIssue.ItemList, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+							        Command="{Binding ShowItemListCommand}" />
+
+							<!-- ReSharper disable once Xaml.StyleClassNotFound -->
+							<Button Content="Apply Fix"
+							        Classes="Small Secondary"
+							        HorizontalAlignment="Stretch"
+							        ToolTip.Tip="{Binding FixTooltip}"
+							        IsVisible="{Binding CanApplyFix}"
+							        Command="{Binding ApplyFixCommand}" />
+						</StackPanel>
+
+					</DockPanel>
 				</Border>
 			</Grid>
 		</Border>
