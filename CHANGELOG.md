@@ -18,6 +18,8 @@ Conventions:
 
 ## [Unreleased]
 
+## [7.0] - 2027-01-01
+
 ### Added
 
 - Support for Fallout 4 Medium Masters via https://www.nexusmods.com/fallout4/mods/113060
