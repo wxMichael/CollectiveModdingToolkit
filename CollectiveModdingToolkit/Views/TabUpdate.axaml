@@ -25,7 +25,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
              xmlns:vm="using:CollectiveModdingToolkit.ViewModels"
              mc:Ignorable="d"
              d:DesignWidth="800"
-             d:DesignHeight="510"
+             d:DesignHeight="540"
              x:Class="CollectiveModdingToolkit.Views.TabUpdate"
              x:DataType="vm:UpdateViewModel">
 
